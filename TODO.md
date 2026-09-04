@@ -154,11 +154,23 @@ our kernel has iris disabled) and loops — parked at the U-Boot prompt.
 No XBL patching anywhere. Recovery bundle with stock uefi.elf:
 ~/tachyon-backups/phase2/uefi-test/bundle-stock-uefi-recovery.
 
-Remaining for Nerves on 1.2.x: re-base the layout on composer's LUN 0
-table (carve `system` p4 into uboot_env/boot/rootfs_a/rootfs_b/data,
-= p4-p8) in fwup-common.conf, uboot.env LBAs, fw_env.config, erlinit,
-README, gen-gpt0.py (keep p1-p3), make-bundle.sh (uefi_a/b instead of
-xbl_a/b); rebuild; flash one bundle; boot Nerves.
+**DONE 2026-09-05 (late): NERVES BOOTS ON 1.2.x FROM ONE EDL FLASH.**
+Layout re-based (p4 uboot_env … p8 data, see README), U-Boot env on
+`0:4`, `support/edl/make-bundle.sh` builds `nerves-bundle-1.2.x.zip`
+(uefi_a/b + LUN 0 GPT + patch0 + p4-p8). `particle flash --tachyon` of
+that zip on the 1.2.24 board (10 entries, 13 GPT patches) → from reset:
+XBL → our U-Boot → env from p4 → `scsi read` kernel/DTB → kernel →
+squashfs root → erlinit ("Erlang installation not found": no app yet).
+One fix was needed on the way: U-Boot's LMB picked 0xbb6d4000 (top of
+DRAM bank 0) to relocate the FDT and that faults on the 1.2.x firmware
+(protected region not in our DT; the kernel DTB is byte-identical to the
+stock 1.2.24 one, so it is purely a U-Boot placement issue) →
+`fdt_high=initrd_high=0x27f000000` in uboot.env (saveenv'd on the board
+too). `saveenv` works. Board parked at the U-Boot prompt.
+
+Next: a real app firmware (nerves_pack + nerves_ssh, this system as path
+dep) → `mix firmware` → `make-bundle.sh` with its images → flash → IEx on
+serial. Then Wi-Fi firmware for `mix upload`, A/B upgrade + revert test.
 
 Options considered:
 1. **U-Boot as the UEFI payload** (preferred to investigate): wrap
