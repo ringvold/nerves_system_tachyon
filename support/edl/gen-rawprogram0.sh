@@ -72,7 +72,10 @@ program() {
     program dtb_a      $DTB_A_LBA     "$DTB_S"    qcm6490-tachyon.dtb
     program rootfs_a   $ROOTFS_A_LBA  "$ROOTFS_S" rootfs.squashfs
     program rootfs_b_invalidate $ROOTFS_B_LBA 32 ff-128k.bin
-    program data_invalidate     $APP_LBA      32 ff-128k.bin
+    # KEEP_DATA=1 leaves the application data partition alone (re-flashes
+    # during development keep their Wi-Fi config etc.); the default matches
+    # fwup's complete task, which invalidates it so it gets formatted.
+    [ "${KEEP_DATA:-0}" = "1" ] || program data_invalidate $APP_LBA 32 ff-128k.bin
     if [ "$WITH_GPT" = "--with-gpt" ]; then
         [ -f "$IMAGES/gpt_main0-nerves.bin" ] && [ -f "$IMAGES/gpt_backup0-nerves.bin" ] \
             || { echo "gpt_*-nerves.bin missing in $IMAGES (run gen-gpt0.py)" >&2; exit 1; }

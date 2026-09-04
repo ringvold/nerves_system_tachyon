@@ -31,14 +31,30 @@ command -v debugfs >/dev/null 2>&1 || { echo "debugfs (e2fsprogs) is required" >
 
 rm -rf "$FW/ath11k" "$FW/qca" "$FW/qcom"
 # rdump creates the last path component itself, so only make the parents
-mkdir -p "$FW/ath11k/WCN6855" "$FW/qcom/qcm6490"
+mkdir -p "$FW/ath11k" "$FW/qcom/qcm6490"
 
-debugfs -R "rdump /lib/firmware/ath11k/WCN6855/hw2.0 $FW/ath11k/WCN6855" "$IMG" >/dev/null
+# ath11k identifies the Tachyon's chip as QCA6698AQ hw2.1 (seen in dmesg:
+# "Direct firmware load for ath11k/QCA6698AQ/hw2.1/amss.bin"), the
+# industrial variant of the WCN6855 named in the DTB. Take both, plus
+# QCA2066 which the stock tree symlinks into.
+for chip in QCA6698AQ WCN6855 QCA2066; do
+    debugfs -R "rdump /lib/firmware/ath11k/$chip $FW/ath11k" "$IMG" >/dev/null
+done
 debugfs -R "rdump /lib/firmware/qca $FW" "$IMG" >/dev/null
 # Plain file if the image has it, else the zstd one (the kernel accepts both)
 debugfs -R "dump /lib/firmware/qcom/qcm6490/qupv3fw.elf $FW/qcom/qcm6490/qupv3fw.elf" "$IMG" >/dev/null 2>&1 \
     || debugfs -R "dump /lib/firmware/qcom/qcm6490/qupv3fw.elf.zst $FW/qcom/qcm6490/qupv3fw.elf.zst" "$IMG" >/dev/null
 find "$FW" -type f -size 0 -delete
+
+# Ship the blobs uncompressed. The kernel is built with
+# FW_LOADER_COMPRESS_ZSTD, yet on hardware mhi/ath11k reported ENOENT for
+# amss.bin while amss.bin.zst was present (2026-09-05); plain files are
+# what upstream linux-firmware ships anyway.
+if command -v zstd >/dev/null 2>&1; then
+    find "$FW" -type f -name '*.zst' -exec zstd -q -d --rm {} \;
+else
+    echo "zstd not found: leaving .zst files compressed" >&2
+fi
 
 echo "harvested into $FW:"
 find "$FW" -type f | sed "s#^$FW/#  #" | sort | head -40

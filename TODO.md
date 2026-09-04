@@ -176,7 +176,7 @@ different nerves_system_br and break lock resolution). `mix firmware` →
 `iex(1)>` on the serial console with Toolshed. Phase 2's "boot Nerves from
 rootfs_a" is complete.
 
-Next: Wi-Fi firmware (ath11k WCN6750) so `mix upload` works over SSH, then
+Next: Wi-Fi firmware (ath11k — chip reports as QCA6698AQ hw2.1) so `mix upload` works over SSH, then
 A/B upgrade + revert on hardware (saveenv works now), `mix upload`
 end-to-end.
 
@@ -203,7 +203,7 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
 
 ## Phase 3 — Peripherals (gated on Phase 2)
 
-- [ ] Add a custom Buildroot package for WCN6750 ath11k firmware — harvest
+- [ ] Add a custom Buildroot package for the ath11k firmware — harvest
       from stock `/lib/firmware/ath11k/WCN6750` (zstd-compressed); no
       Buildroot symbol exists. Bring up Wi-Fi via vintage_net
 - [ ] 5G modem: NOTE — modem is RF-locked in the 24.04 beta and still leans
