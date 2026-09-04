@@ -168,9 +168,17 @@ stock 1.2.24 one, so it is purely a U-Boot placement issue) →
 `fdt_high=initrd_high=0x27f000000` in uboot.env (saveenv'd on the board
 too). `saveenv` works. Board parked at the U-Boot prompt.
 
-Next: a real app firmware (nerves_pack + nerves_ssh, this system as path
-dep) → `mix firmware` → `make-bundle.sh` with its images → flash → IEx on
-serial. Then Wi-Fi firmware for `mix upload`, A/B upgrade + revert test.
+**DONE 2026-09-05 00:55: IEx ON THE TACHYON.** App project
+`~/code/nerves/tachyon_hello` (nerves_pack + nerves_ssh, this system as a
+path dep, only the :tachyon target — the other official systems pin a
+different nerves_system_br and break lock resolution). `mix firmware` →
+`support/edl/fw-to-images.sh` → `make-bundle.sh` → one EDL flash →
+`iex(1)>` on the serial console with Toolshed. Phase 2's "boot Nerves from
+rootfs_a" is complete.
+
+Next: Wi-Fi firmware (ath11k WCN6750) so `mix upload` works over SSH, then
+A/B upgrade + revert on hardware (saveenv works now), `mix upload`
+end-to-end.
 
 Options considered:
 1. **U-Boot as the UEFI payload** (preferred to investigate): wrap
