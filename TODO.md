@@ -144,7 +144,23 @@ is a different platform from the 1.1.x line everything above was verified on:
 - Firmware set lives on LUN 6 (uefi/tz/hyp/aop/devcfg/dtb/core_nhlos...),
   all TEST-signed with sectoolsv2 by the composer (Secure Boot is off).
 
-Options:
+**DECIDED + VERIFIED 2026-09-05: option 1 works.** `support/edl/bin2elf.py`
+wrapped u-boot-dtb.bin as a PT_LOAD at 0x9fb00000, `qtestsign -v6 uefi`
+signed it, EDL wrote it to uefi_a (LUN 6 sector 17094) and uefi_b (92706),
+and from reset XBL runs OUR U-Boot: banner, env-SCSI probe (no p11 on this
+layout → default env), autoboot → `bootefi bootmgr` → stock GRUB → stock
+kernel. The stock 1.2.24 kernel then panics in qcom_iris (a stock issue;
+our kernel has iris disabled) and loops — parked at the U-Boot prompt.
+No XBL patching anywhere. Recovery bundle with stock uefi.elf:
+~/tachyon-backups/phase2/uefi-test/bundle-stock-uefi-recovery.
+
+Remaining for Nerves on 1.2.x: re-base the layout on composer's LUN 0
+table (carve `system` p4 into uboot_env/boot/rootfs_a/rootfs_b/data,
+= p4-p8) in fwup-common.conf, uboot.env LBAs, fw_env.config, erlinit,
+README, gen-gpt0.py (keep p1-p3), make-bundle.sh (uefi_a/b instead of
+xbl_a/b); rebuild; flash one bundle; boot Nerves.
+
+Options considered:
 1. **U-Boot as the UEFI payload** (preferred to investigate): wrap
    u-boot-dtb.bin as an ELF loaded at 0x9fb00000 (where stock uefi.elf
    loads; the legacy xbl_core U-Boot ran at 0x9fc00000), sign with
