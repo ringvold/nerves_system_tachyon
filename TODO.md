@@ -126,6 +126,45 @@ the U-Boot prompt. Phase 2 (repartitioning) is unlocked.
       upgrade + revert on hardware
 - [ ] Verify `mix upload` / SSH via nerves_ssh works end-to-end
 
+## DECISION PENDING (2026-09-05): which stock line to base on
+
+The board was factory-reset to `tachyon-ubuntu-24.04-RoW-headless-1.2.24`.
+The 1.2.x line ("new-BP", Quectel r108 baseband, built by tachyon-composer)
+is a different platform from the 1.1.x line everything above was verified on:
+
+- Boot chain is **XBL → Qualcomm UEFI (`uefi.elf`, LUN 6 `uefi_a/b`) → GRUB
+  on the `efi` ESP → Linux**. No U-Boot anywhere; `xbl.elf` (840 KB) has no
+  xbl_core slot, so patchxbl fails on it. The legacy U-Boot-in-XBL path
+  (our Phase 1/2) only exists on the 20.04-base 1.1.x packages.
+- LUN 0 layout is composer's `partition_ufs.xml`: p1 `efi` 512 MiB ESP
+  (sectors 6-131077), p2 `persist` (131078-138757), p3 `misc`
+  (138758-139013), p4 `system` (139014-end). Our fwup offsets (gen-1 p11
+  at 1198848 etc.) do not apply; Nerves would carve p4 into
+  uboot_env/boot/rootfs_a/rootfs_b/data (p4-p8).
+- Firmware set lives on LUN 6 (uefi/tz/hyp/aop/devcfg/dtb/core_nhlos...),
+  all TEST-signed with sectoolsv2 by the composer (Secure Boot is off).
+
+Options:
+1. **U-Boot as the UEFI payload** (preferred to investigate): wrap
+   u-boot-dtb.bin as an ELF loaded at 0x9fb00000 (where stock uefi.elf
+   loads; the legacy xbl_core U-Boot ran at 0x9fc00000), sign with
+   `qtestsign -v6 uefi`, write to `uefi_a`/`uefi_b` via EDL. Keeps the whole
+   verified env-SCSI/fwup/A-B design and drops XBL patching entirely.
+   Unknown until tried: XBL's acceptance (address/signature) and the entry
+   environment. Recovery: EDL-flash stock uefi_a/b (or full stock zip).
+2. No U-Boot: UEFI + GRUB/EFI-stub from the ESP. Would need a new A/B
+   design (GRUB env, whole-ESP raw writes since fwup FAT is 512-byte) —
+   large redesign.
+3. Stay on 1.1.x (flash back to 1.1.43): everything works today, but that
+   line is retired upstream.
+
+Done meanwhile: U-Boot rebuilt with saveenv actually compiled in
+(uboot/0002 patch: ENV_IS_IN_SCSI excluded from ENV_IS_DEFAULT — that
+def_bool silently kept ENV_IS_DEFAULT=y and compiled saveenv out).
+support/edl now has gen-gpt0.py, patch-xbl.sh and a full make-bundle.sh
+(GPT + xbl + p11-p15, verified against the 1.1.43 pieces) — they encode
+the gen-1 layout and need re-basing if option 1 or 2 is chosen.
+
 ## Phase 3 — Peripherals (gated on Phase 2)
 
 - [ ] Add a custom Buildroot package for WCN6750 ath11k firmware — harvest

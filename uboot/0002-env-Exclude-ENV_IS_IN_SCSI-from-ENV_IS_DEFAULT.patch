@@ -1,0 +1,20 @@
+env: exclude ENV_IS_IN_SCSI from ENV_IS_DEFAULT
+
+ENV_IS_DEFAULT is def_bool y unless one of the listed ENV_IS_IN_* backends
+is enabled. The SCSI backend added by 0001 is not on that list, so
+ENV_IS_DEFAULT (and via select ENV_IS_NOWHERE) stayed enabled, which
+compiles out saveenv (cmd/nvedit.c guards it with !ENV_IS_DEFAULT).
+Seen on hardware as "Unknown command saveenv".
+
+---
+--- a/env/Kconfig
++++ b/env/Kconfig
+@@ -74,7 +74,7 @@
+ 		     !ENV_IS_IN_MMC && !ENV_IS_IN_NAND && \
+ 		     !ENV_IS_IN_NVRAM && !ENV_IS_IN_ONENAND && \
+ 		     !ENV_IS_IN_REMOTE && !ENV_IS_IN_SPI_FLASH && \
+-		     !ENV_IS_IN_UBI
++		     !ENV_IS_IN_UBI && !ENV_IS_IN_SCSI
+ 	select ENV_IS_NOWHERE
+ 
+ config ENV_IS_NOWHERE

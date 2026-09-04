@@ -11,15 +11,19 @@
 # commands / support/phase2-install.sh). Sector numbers are 4096-byte UFS
 # LBAs and mirror fwup_include/fwup-common.conf (512-byte offsets / 8).
 #
-# Usage: gen-rawprogram0.sh <images-dir> [out.xml]
+# Usage: gen-rawprogram0.sh <images-dir> [out.xml] [--with-gpt]
 #   <images-dir> must contain uboot-env.bin, Image, qcm6490-tachyon.dtb and
 #   rootfs.squashfs (e.g. the firmware's unpacked resources or a system
 #   artifact's images/ dir). Filenames in the XML are relative, so run
-#   particle flash from that directory.
+#   particle flash from that directory. With --with-gpt the XML also
+#   programs gpt_main0-nerves.bin / gpt_backup0-nerves.bin (from
+#   gen-gpt0.py, expected in <images-dir>) so a stock board gets the Nerves
+#   partition table in the same flash; pair it with patch0-nerves.xml.
 set -eu
 
 IMAGES=${1:?images dir}
 OUT=${2:-rawprogram0-nerves.xml}
+WITH_GPT=${3:-}
 SECTOR=4096
 
 # 4K LBAs, see fwup-common.conf
@@ -69,6 +73,14 @@ program() {
     program rootfs_a   $ROOTFS_A_LBA  "$ROOTFS_S" rootfs.squashfs
     program rootfs_b_invalidate $ROOTFS_B_LBA 32 ff-128k.bin
     program data_invalidate     $APP_LBA      32 ff-128k.bin
+    if [ "$WITH_GPT" = "--with-gpt" ]; then
+        [ -f "$IMAGES/gpt_main0-nerves.bin" ] && [ -f "$IMAGES/gpt_backup0-nerves.bin" ] \
+            || { echo "gpt_*-nerves.bin missing in $IMAGES (run gen-gpt0.py)" >&2; exit 1; }
+        # Same shape as the stock bundle: the backup GPT sits in the last
+        # five sectors, located by firehose from NUM_DISK_SECTORS.
+        printf '  <program SECTOR_SIZE_IN_BYTES="%s" file_sector_offset="0" filename="gpt_main0-nerves.bin" label="PrimaryGPT" num_partition_sectors="6" partofsingleimage="true" physical_partition_number="0" start_sector="0" />\n' "$SECTOR"
+        printf '  <program SECTOR_SIZE_IN_BYTES="%s" file_sector_offset="0" filename="gpt_backup0-nerves.bin" label="BackupGPT" num_partition_sectors="5" partofsingleimage="true" physical_partition_number="0" start_sector="NUM_DISK_SECTORS-5." />\n' "$SECTOR"
+    fi
     echo '</data>'
 } > "$OUT"
 
