@@ -20,3 +20,7 @@ erl_crash.dump
 /build.log
 /archive.log
 /.nerves
+
+# Firmware blobs harvested from the stock Particle image (support/firmware/harvest.sh);
+# personal use only, never committed
+rootfs_overlay/lib/firmware/
