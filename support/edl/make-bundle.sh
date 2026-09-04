@@ -1,23 +1,23 @@
 #!/bin/sh
-# Build a complete EDL install bundle for a Tachyon: a directory (and zip)
-# that `particle flash --tachyon` can flash onto a board straight from the
-# stock Ubuntu image, giving it our U-Boot, the Nerves partition table and
-# the Nerves firmware in one go.
+# Build a complete EDL install bundle for a Tachyon on the 1.2.x (new-BP)
+# firmware line: a directory (and zip) that `particle flash --tachyon` can
+# flash onto a board straight from the stock Ubuntu image, giving it our
+# U-Boot, the Nerves partition table and the Nerves firmware in one go.
 #
 # What it programs, and nothing else:
-#   LUN 1/2 sector 6   xbl_a / xbl_b   stock XBL with our U-Boot embedded and
-#                                      test-signed (patch-xbl.sh)
-#   LUN 0 GPT          Nerves layout p1-p10 stock + p11-p15 (gen-gpt0.py),
-#                      plus patch0 so p15 ends at the real disk size
-#   LUN 0 p11-p15      uboot-env.bin, kernel, DTB, rootfs_a, invalidators
-# LUN 3-6 (firmware set, modem NV on LUN 5) are never mentioned. Recovery:
-# `particle flash --tachyon <stock zip>` + `particle tachyon restore`.
+#   LUN 6 uefi_a/uefi_b   our U-Boot as the UEFI image (make-uefi-elf.sh),
+#                         in place of the stock Qualcomm uefi.elf
+#   LUN 0 GPT             Nerves layout: p1-p3 stock + p4-p8 (gen-gpt0.py),
+#                         plus patch0 so p8 ends at the real disk size
+#   LUN 0 p4-p8           uboot-env.bin, kernel, DTB, rootfs_a, invalidators
+# XBL (LUN 1/2), the rest of LUN 6 (firmware set) and the modem NV on LUN 5
+# are never mentioned. Recovery: `particle flash --tachyon <stock zip>` +
+# `particle tachyon restore`.
 #
 # The stock package supplies the pieces we must not rebuild ourselves
-# (firehose programmer, base XBL, base GPT, patch template). Its version
-# is pinned: the XBL and the firmware set on LUN 4/6 must come from the same
-# release, so the board should be on (or restored to) the same stock version
-# the bundle was built from.
+# (firehose programmer, base GPT, patch template) and pins the release the
+# bundle was built against — U-Boot only cares that XBL hands over to it,
+# but keep the board on the same release line (1.2.x) anyway.
 #
 # Usage: make-bundle.sh <images-dir> <stock zip> <out-dir>
 #   <images-dir> holds uboot-env.bin, Image, qcm6490-tachyon.dtb,
@@ -40,35 +40,46 @@ rm -rf "$OUT"
 mkdir -p "$OUT/$BASE"
 D="$OUT/$BASE"
 
-# Pieces from the stock package (paths as in its manifest base images/qcm6490/edl)
+# Pieces from the stock package. 1.2.x zips keep them at the zip root
+# (manifest base "."); tolerate a subdirectory too.
 STOCK=$(mktemp -d)
 trap 'rm -rf "$STOCK"' EXIT
-unzip -qoj "$STOCK_ZIP" '*/edl/prog_firehose_ddr.elf' '*/edl/xbl.elf' '*/edl/gpt_main0.bin' '*/edl/patch0.xml' -d "$STOCK"
+unzip -qoj "$STOCK_ZIP" 'prog_firehose_ddr.elf' 'gpt_main0.bin' 'patch0.xml' 'rawprogram6.xml' \
+    '*/prog_firehose_ddr.elf' '*/gpt_main0.bin' '*/patch0.xml' '*/rawprogram6.xml' -d "$STOCK" 2>/dev/null || true
+for f in prog_firehose_ddr.elf gpt_main0.bin patch0.xml rawprogram6.xml; do
+    [ -f "$STOCK/$f" ] || { echo "$f not found in $STOCK_ZIP" >&2; exit 1; }
+done
 STOCK_VERSION=$(unzip -p "$STOCK_ZIP" manifest.json | python3 -c 'import json,sys; m=json.load(sys.stdin); print(m.get("release_name", m.get("version","unknown")))')
 cp "$STOCK/prog_firehose_ddr.elf" "$D/"
+
+# Where the stock package puts uefi_a/uefi_b on LUN 6 (start sector, size)
+uefi_sector() {
+    grep -o "<program[^>]*label=\"$1\"[^>]*>" "$STOCK/rawprogram6.xml" | grep -o "$2=\"[0-9]*\"" | head -1 | cut -d'"' -f2
+}
+UEFI_A_START=$(uefi_sector uefi_a start_sector); UEFI_A_COUNT=$(uefi_sector uefi_a num_partition_sectors)
+UEFI_B_START=$(uefi_sector uefi_b start_sector); UEFI_B_COUNT=$(uefi_sector uefi_b num_partition_sectors)
+[ -n "$UEFI_A_START" ] && [ -n "$UEFI_B_START" ] || { echo "uefi_a/uefi_b not found in stock rawprogram6.xml" >&2; exit 1; }
 
 # Our images
 for f in uboot-env.bin Image qcm6490-tachyon.dtb rootfs.squashfs; do
     cp "$IMAGES/$f" "$D/$f"
 done
 
-# XBL with our U-Boot, GPT + patch, rawprogram XMLs
-"$HERE/patch-xbl.sh" "$STOCK/xbl.elf" "$IMAGES/u-boot-dtb.bin" "$D/xbl-nerves.elf"
+# U-Boot as UEFI image, GPT + patch, rawprogram XMLs
+"$HERE/make-uefi-elf.sh" "$IMAGES/u-boot-dtb.bin" "$D/u-boot-uefi.elf"
+UEFI_SECTORS=$(( ($(wc -c < "$D/u-boot-uefi.elf") + 4095) / 4096 ))
+[ "$UEFI_SECTORS" -le "$UEFI_A_COUNT" ] || { echo "u-boot-uefi.elf ($UEFI_SECTORS sectors) exceeds uefi slot ($UEFI_A_COUNT)" >&2; exit 1; }
 python3 "$HERE/gen-gpt0.py" "$STOCK/gpt_main0.bin" "$STOCK/patch0.xml" "$D"
 "$HERE/gen-rawprogram0.sh" "$D" "$D/rawprogram0-nerves.xml" --with-gpt
 
-xbl_xml() {
-    # LUN, label — xbl lives at sector 6 on LUN 1 (a) and LUN 2 (b), 901 sectors
-    cat > "$D/rawprogram$1-nerves.xml" <<EOF
+cat > "$D/rawprogram6-nerves.xml" <<EOF
 <?xml version="1.0" ?>
 <data>
-  <!-- Nerves: our U-Boot embedded in the stock XBL. Generated by support/edl/make-bundle.sh -->
-  <program SECTOR_SIZE_IN_BYTES="4096" file_sector_offset="0" filename="xbl-nerves.elf" label="$2" num_partition_sectors="901" physical_partition_number="$1" start_sector="6" />
+  <!-- Nerves: our U-Boot as the UEFI image. Generated by support/edl/make-bundle.sh from $STOCK_VERSION -->
+  <program SECTOR_SIZE_IN_BYTES="4096" file_sector_offset="0" filename="u-boot-uefi.elf" label="uefi_a" num_partition_sectors="$UEFI_A_COUNT" physical_partition_number="6" start_sector="$UEFI_A_START" />
+  <program SECTOR_SIZE_IN_BYTES="4096" file_sector_offset="0" filename="u-boot-uefi.elf" label="uefi_b" num_partition_sectors="$UEFI_B_COUNT" physical_partition_number="6" start_sector="$UEFI_B_START" />
 </data>
 EOF
-}
-xbl_xml 1 xbl_a
-xbl_xml 2 xbl_b
 
 cat > "$OUT/manifest.json" <<EOF
 {
@@ -82,7 +93,7 @@ cat > "$OUT/manifest.json" <<EOF
         "edl": {
           "base": "$BASE",
           "firehose": "prog_firehose_ddr.elf",
-          "program_xml": ["rawprogram0-nerves.xml", "rawprogram1-nerves.xml", "rawprogram2-nerves.xml"],
+          "program_xml": ["rawprogram0-nerves.xml", "rawprogram6-nerves.xml"],
           "patch_xml": ["patch0-nerves.xml"]
         }
       }
@@ -95,7 +106,7 @@ ZIP="$OUT.zip"
 rm -f "$ZIP"
 (cd "$OUT" && zip -qr "$ZIP" manifest.json "$BASE")
 
-echo "bundle: $OUT  (stock base: $STOCK_VERSION)"
+echo "bundle: $OUT  (stock base: $STOCK_VERSION; uefi_a@$UEFI_A_START uefi_b@$UEFI_B_START)"
 echo "zip:    $ZIP"
 echo "flash:  particle flash --tachyon $ZIP     (board in EDL)"
 ls -la "$D" | awk '{print "  " $5, $9}' | sed 1d

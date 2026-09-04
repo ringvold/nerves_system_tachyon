@@ -69,11 +69,11 @@ BR2_PACKAGE_WPA_SUPPLICANT_CTRL_IFACE=y
 BR2_PACKAGE_HOST_KMOD_XZ=y
 # U-Boot from Particle's fork (2025.04 base, "tachyon" branch), pinned by
 # commit. The Nerves patch dir adds the env-in-SCSI backport; the fragment
-# stores the environment in the uboot_env partition (scsi 0:b — U-Boot
-# part numbers are hex, GPT partition 11). The
-# resulting u-boot-dtb.bin is merged into the XBL partitions with Particle's
-# patchxbl/qtestsign install.sh flow during provisioning (see README) and is
-# not part of the fwup update.
+# stores the environment in the uboot_env partition (scsi 0:4 — U-Boot
+# part numbers are hex, GPT partition 4). The resulting u-boot-dtb.bin is
+# wrapped as a test-signed ELF and written to the uefi_a/uefi_b partitions
+# on LUN 6 by the EDL install bundle (support/edl) — XBL loads it in place
+# of the stock Qualcomm UEFI. It is not part of the fwup update.
 BR2_TARGET_UBOOT=y
 BR2_TARGET_UBOOT_BUILD_SYSTEM_KCONFIG=y
 BR2_TARGET_UBOOT_CUSTOM_GIT=y

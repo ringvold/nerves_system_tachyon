@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 """Generate the LUN 0 GPT images and patch XML for a Nerves EDL bundle.
 
-Takes the stock package's gpt_main0.bin (the Particle/Qualcomm layout for
-partitions 1-10: frp, art, keystore, ssd, misc, cache, systemrw, recovery,
-recoveryfs, userdata) and patch0.xml, keeps those ten entries byte for byte,
-and replaces the single stock `system_a` (p11) with the Nerves layout from
-fwup_include/fwup-common.conf:
+Takes the stock 1.2.x package's gpt_main0.bin (tachyon-composer layout:
+p1 efi, p2 persist, p3 misc, p4 system) and patch0.xml, keeps the first
+three entries byte for byte, and replaces the stock `system` (p4) with the
+Nerves layout from fwup_include/fwup-common.conf:
 
-    11 uboot_env  1198848-1199103     12 boot     1199104-1231871
-    13 rootfs_a   1231872-1362943     14 rootfs_b 1362944-1494015
-    15 data       1494016-(last usable)
+    4 uboot_env  139264-139519     5 boot     139520-172287
+    6 rootfs_a   172288-303359     7 rootfs_b 303360-434431
+    8 data       434432-(last usable)
 
 Sector size is 4096 (UFS). Like the stock bundle, the images carry nominal
 values for the disk-size dependent fields (last usable LBA, backup header
-location, p15 end) and the emitted patch0 XML makes firehose rewrite them
+location, p8 end) and the emitted patch0 XML makes firehose rewrite them
 from NUM_DISK_SECTORS at flash time, so one bundle fits every UFS size.
 
 Usage: gen-gpt0.py <stock gpt_main0.bin> <stock patch0.xml> <out-dir>
@@ -36,18 +35,18 @@ HEADER_LEN = 92
 TYPE_UBOOT_ENV = uuid.UUID("8DA63339-0007-60C0-C436-083AC8230908")
 TYPE_ESP = uuid.UUID("EBD0A0A2-B9E5-4433-87C0-68B6B72699C7")
 TYPE_LINUX = uuid.UUID("0FC63DAF-8483-4772-8E79-3D69D8477DE4")
-# Namespace for the deterministic unique partition GUIDs of p11-p15
+# Namespace for the deterministic unique partition GUIDs of p4-p8
 GUID_NS = uuid.UUID("6a6f2b1c-3d6e-4a19-9d1e-5d3f2a1b0c9e")
 
 NERVES_PARTS = [
     # name, type, first LBA, last LBA
-    ("uboot_env", TYPE_UBOOT_ENV, 1198848, 1199103),
-    ("boot", TYPE_ESP, 1199104, 1231871),
-    ("rootfs_a", TYPE_LINUX, 1231872, 1362943),
-    ("rootfs_b", TYPE_LINUX, 1362944, 1494015),
-    ("data", TYPE_LINUX, 1494016, NOMINAL_DISK_SECTORS - 6),
+    ("uboot_env", TYPE_UBOOT_ENV, 139264, 139519),
+    ("boot", TYPE_ESP, 139520, 172287),
+    ("rootfs_a", TYPE_LINUX, 172288, 303359),
+    ("rootfs_b", TYPE_LINUX, 303360, 434431),
+    ("data", TYPE_LINUX, 434432, NOMINAL_DISK_SECTORS - 6),
 ]
-KEEP_STOCK = 10  # p1-p10 are copied from the stock table
+KEEP_STOCK = 3  # p1-p3 (efi, persist, misc) are copied from the stock table
 
 
 def entry(name, ptype, first, last):
@@ -81,6 +80,10 @@ def main(stock_gpt, stock_patch, out_dir):
     entries_lba = struct.unpack("<Q", stock_hdr[72:80])[0]
     assert entries_lba == 2, "unexpected stock entry array location"
     stock_entries = stock[entries_lba * SECTOR:entries_lba * SECTOR + NUM_ENTRIES * ENTRY_SIZE]
+    stock_count = next(i for i in range(NUM_ENTRIES + 1)
+                       if i == NUM_ENTRIES or stock_entries[i * ENTRY_SIZE:i * ENTRY_SIZE + 16] == b"\0" * 16)
+    assert stock_count == KEEP_STOCK + 1, f"stock table has {stock_count} entries, expected {KEEP_STOCK + 1}"
+    stock_name = stock_entries[KEEP_STOCK * ENTRY_SIZE + 56:KEEP_STOCK * ENTRY_SIZE + 128].decode("utf-16le").rstrip("\0")
 
     table = bytearray(NUM_ENTRIES * ENTRY_SIZE)
     table[:KEEP_STOCK * ENTRY_SIZE] = stock_entries[:KEEP_STOCK * ENTRY_SIZE]
@@ -100,14 +103,16 @@ def main(stock_gpt, stock_patch, out_dir):
     (out / "gpt_main0-nerves.bin").write_bytes(primary)
     (out / "gpt_backup0-nerves.bin").write_bytes(backup)
 
-    # The stock patch0.xml fixes up "last partition 11 'system_a'" — the
-    # ending-LBA field of entry 11 sits at byte 10*128+40 = 1320 of the
-    # entry array. Our last partition is 15: 14*128+40 = 1832.
+    # The stock patch0.xml fixes up the ending LBA of its last partition
+    # (entry N, ending-LBA field at (N-1)*128+40 of the entry array). Retarget
+    # those patches to our last partition.
+    stock_off = (stock_count - 1) * ENTRY_SIZE + 40
     last_idx = KEEP_STOCK + len(NERVES_PARTS)
     last_off = (last_idx - 1) * ENTRY_SIZE + 40
     patch = Path(stock_patch).read_text()
-    patch = patch.replace('byte_offset="1320"', f'byte_offset="{last_off}"')
-    patch = re.sub(r"last partition \d+ '[^']*'", f"last partition {last_idx} 'data'", patch)
+    assert f'byte_offset="{stock_off}"' in patch, f"stock patch0 has no last-partition patch at offset {stock_off}"
+    patch = patch.replace(f'byte_offset="{stock_off}"', f'byte_offset="{last_off}"')
+    patch = re.sub(rf"last partition \d+ '{re.escape(stock_name)}'", f"last partition {last_idx} 'data'", patch)
     patch = patch.replace("gpt_main0.bin", "gpt_main0-nerves.bin").replace("gpt_backup0.bin", "gpt_backup0-nerves.bin")
     (out / "patch0-nerves.xml").write_text(patch)
     print(f"wrote {out}/gpt_main0-nerves.bin, gpt_backup0-nerves.bin, patch0-nerves.xml "

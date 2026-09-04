@@ -59,43 +59,50 @@ development or expect to press the power button after reboots.
 
 ## Storage layout (UFS LUN 0)
 
-The Tachyon's UFS uses **4096-byte logical sectors**. As verified on hardware
-(24.04.4 beta, 2026-08-30), the deployed image keeps the gen-1 GPT on LUN 0
-(`/dev/sda`): stock partitions p1-p10 (`frp` ... `userdata`) followed by
-`system_a` (~112 GiB Ubuntu rootfs). Nerves keeps p1-p10 untouched and
-replaces `system_a` with five partitions (all 1 MiB-aligned):
+The Tachyon's UFS uses **4096-byte logical sectors**. The system targets the
+tachyon-composer 24.04 layout shipped by the `tachyon-ubuntu-24.04-*-1.2.x`
+packages ("new-BP" line; boot chain XBL → UEFI → GRUB). Stock LUN 0
+(`/dev/sda`) has `efi` (512 MiB ESP), `persist`, `misc` and `system`
+(~116 GiB Ubuntu rootfs). Nerves keeps p1-p3 untouched and replaces
+`system` with five partitions (all 1 MiB-aligned):
 
-| #  | Name      | Start (4K LBA) | End (4K LBA) | Size     | Contents                          |
-|----|-----------|----------------|--------------|----------|-----------------------------------|
-| 11 | uboot_env | 1198848        | 1199103      | 1 MiB    | Raw U-Boot env (128 KiB) at start |
-| 12 | boot      | 1199104        | 1231871      | 128 MiB  | FAT: `Image.a/b`, `tachyon-a/b.dtb` |
-| 13 | rootfs_a  | 1231872        | 1362943      | 512 MiB  | squashfs                          |
-| 14 | rootfs_b  | 1362944        | 1494015      | 512 MiB  | squashfs                          |
-| 15 | data      | 1494016        | 30599162     | ~111 GiB | f2fs application data             |
+| # | Name      | Start (4K LBA) | End (4K LBA) | Size     | Contents                              |
+|---|-----------|----------------|--------------|----------|---------------------------------------|
+| 4 | uboot_env | 139264         | 139519       | 1 MiB    | Raw U-Boot env (128 KiB) at start     |
+| 5 | boot      | 139520         | 172287       | 128 MiB  | Raw kernel+DTB slots A/B (no FS)      |
+| 6 | rootfs_a  | 172288         | 303359       | 512 MiB  | squashfs                              |
+| 7 | rootfs_b  | 303360         | 434431       | 512 MiB  | squashfs                              |
+| 8 | data      | 434432         | last usable  | ~115 GiB | f2fs application data                 |
 
-The stock ESP (`boot_b` = `/dev/sdg25`, GRUB) and every other LUN (XBL,
-modem NV, firmware, ...) are untouched. fwup never writes a partition table
-on this platform — the GPT is modified once at provisioning time:
+The `boot` partition carries no filesystem: fwup can only create 512-byte
+sector FAT and U-Boot refuses FAT whose sector size differs from the
+device's 4096, so kernel and DTB are written raw at fixed offsets
+(`fwup_include/fwup-common.conf`) and read back with `scsi read`.
+
+U-Boot itself does not live on LUN 0. XBL loads the "UEFI" image from
+`uefi_a`/`uefi_b` on LUN 6; our U-Boot (env-SCSI patches, `uboot/`) is
+wrapped as a test-signed ELF (`support/edl/bin2elf.py` + `qtestsign`, Secure
+Boot is off on the Tachyon) and written there in place of the stock
+Qualcomm UEFI. XBL, the rest of LUN 6, and the modem NV on LUN 5 are never
+touched. A bad bootloader is always recoverable via EDL factory restore.
+
+fwup never writes a partition table on this platform. The whole initial
+install — GPT, U-Boot and firmware — is one EDL flash of the bundle built by
+`support/edl/make-bundle.sh` (see `support/edl/README.md`); `mix upload`
+handles everything after that. For reference, the equivalent sgdisk
+commands on a stock board are:
 
 ```sh
-# On stock Ubuntu (AFTER the manufacturing-data backup and EDL check!).
-# Verify first that the layout matches: cat /sys/block/sda/sda11/start → 1198728
-sgdisk --delete=11 /dev/sda
-sgdisk --new=11:1198848:1199103  --typecode=11:8DA63339-0007-60C0-C436-083AC8230908 --change-name=11:uboot_env /dev/sda
-sgdisk --new=12:1199104:1231871  --typecode=12:EBD0A0A2-B9E5-4433-87C0-68B6B72699C7 --change-name=12:boot /dev/sda
-sgdisk --new=13:1231872:1362943  --typecode=13:0FC63DAF-8483-4772-8E79-3D69D8477DE4 --change-name=13:rootfs_a /dev/sda
-sgdisk --new=14:1362944:1494015  --typecode=14:0FC63DAF-8483-4772-8E79-3D69D8477DE4 --change-name=14:rootfs_b /dev/sda
-sgdisk --new=15:1494016:30599162 --typecode=15:0FC63DAF-8483-4772-8E79-3D69D8477DE4 --change-name=15:data /dev/sda
+sgdisk --delete=4 /dev/sda
+sgdisk --new=4:139264:139519  --typecode=4:8DA63339-0007-60C0-C436-083AC8230908 --change-name=4:uboot_env /dev/sda
+sgdisk --new=5:139520:172287  --typecode=5:EBD0A0A2-B9E5-4433-87C0-68B6B72699C7 --change-name=5:boot /dev/sda
+sgdisk --new=6:172288:303359  --typecode=6:0FC63DAF-8483-4772-8E79-3D69D8477DE4 --change-name=6:rootfs_a /dev/sda
+sgdisk --new=7:303360:434431  --typecode=7:0FC63DAF-8483-4772-8E79-3D69D8477DE4 --change-name=7:rootfs_b /dev/sda
+sgdisk --new=8:434432:30599162 --typecode=8:0FC63DAF-8483-4772-8E79-3D69D8477DE4 --change-name=8:data /dev/sda
 ```
 
-U-Boot itself does not live on LUN 0: on the Tachyon it is embedded in the
-XBL partitions. Our U-Boot (built with the env-SCSI patch, see `uboot/`) is
-installed with Particle's supported `tachyon-u-boot` flow — `install.sh`
-reads back `xbl_a`, merges `u-boot-dtb.bin` in with `patchxbl.py`,
-test-signs the result with `qtestsign` and dd-writes it to `xbl_a` and
-`xbl_b`. A bad bootloader is always recoverable via EDL factory restore.
-The initial Nerves firmware (`fwup -t complete`) is applied after the sgdisk
-repartitioning above; `mix upload` handles everything after that.
+The legacy 1.1.x line (20.04-base packages, U-Boot patched into XBL, gen-1
+GPT) is preserved on the `legacy-1.1.x` branch.
 
 ## Using the system
 
