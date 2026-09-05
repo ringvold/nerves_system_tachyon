@@ -21,6 +21,16 @@ erl_crash.dump
 /archive.log
 /.nerves
 
-# Firmware blobs harvested from the stock Particle image (support/firmware/harvest.sh);
-# personal use only, never committed
-rootfs_overlay/lib/firmware/
+# Firmware overlay (support/firmware/harvest.sh, extracted from the stock
+# Particle image — Qualcomm/Particle-owned, personal use only). The small
+# set the system actually uses is committed: the ath11k Wi-Fi firmware
+# (with the working 2025 amss and the board.bin calibration), the GENI QUP
+# firmware the kernel embeds, and the Bluetooth symlinks. The heavy
+# remoteproc/GPU/video/modem blobs (ADSP, CDSP, Adreno, Venus, camera, IPA)
+# are NOT used by Wi-Fi/BT/the app, so they stay out of git — re-harvest
+# them if a subsystem ever needs them.
+rootfs_overlay/lib/firmware/qcom/
+rootfs_overlay/lib/firmware/tachyon/
+rootfs_overlay/lib/firmware/updates/*
+!rootfs_overlay/lib/firmware/updates/qca/
+!rootfs_overlay/lib/firmware/updates/qupv3fw.elf
