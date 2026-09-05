@@ -176,30 +176,29 @@ different nerves_system_br and break lock resolution). `mix firmware` →
 `iex(1)>` on the serial console with Toolshed. Phase 2's "boot Nerves from
 rootfs_a" is complete.
 
-**Wi-Fi status 2026-09-05 03:30 — OPEN.** Everything firmware-side now
-mirrors stock: `/vendor` (core_nhlos_a, /dev/sdg15, vfat) mounted by erlinit,
-`/lib/firmware/updates/{ath11k,qca,qupv3fw.elf}` with symlinks into it
-(support/firmware/harvest.sh), and `board.bin` overridden with the 1.1.43
-`bdwlan.elf` (`BOARD_BIN=~/tachyon-backups/phase2/edl/board-bin-1.1.43-bdwlan.elf`
-— the 1.2.24 default `bdwlang.elf` behaves the same). ath11k probes cleanly
-(qca6698aq hw2.1, Particle fw 0x112b7fff), wlan0 exists with the FSG MAC,
-`iw reg get` = self-managed BR with 2.4 GHz active, bands 1/2/4, 20 dBm,
-rfkill clear, pwrseq_qcom_wcn + pci_pwrctl loaded, BT hci0 sets up —
-yet `iw dev wlan0 scan` returns ZERO BSS and wpa_supplicant loops on
-CTRL-EVENT-NETWORK-NOT-FOUND. Same kernel + same firmware set DID work on
-the 1.1.43 Ubuntu rootfs (SSH over Wi-Fi on 2026-09-04), and the board's
-antenna is onboard/unchanged, so the difference is userspace/runtime:
-candidates to test next: (1) something stock userspace does that Nerves
-does not — SysCon UART protocol (particle-tachyon-syscon.sh), a Particle
-service, udev rules loading extra modules (compare lsmod on stock vs
-Nerves; stock recon has no lsmod — boot stock 1.1.43 via the U-Boot prompt
-from a spare partition and diff lsmod/dmesg); (2) regulator inputs of the
-WCN PMU (vddaon/vddpmu/vddrfa* from the PMIC) and wlan-enable GPIO — read
-/sys/class/regulator/*/{name,state} properly (the sysfs dir names are not
-regulator.N/state — list first); (3) ath11k debugfs `fw_dbglog_config` /
-firmware log for RF/cal errors; (4) try the 1.1.43 `bdwlan.eNN` variants.
-Tools now in the image: iw, wpa_cli, sgdisk. KEEP_DATA=1 bundles keep the
-SSID config on /root.
+**Wi-Fi status 2026-09-05 14:30 — ROOT CAUSE CANDIDATE FOUND, fix built,
+flash pending.** Bisection on hardware: our 6.8.12 kernel + our modules
+booted via stock GRUB/UEFI into the Ubuntu 1.2.24 userspace sees
+"Sirkelbakke" on channels 1/6/36/44, and still does with every
+Qualcomm/Particle daemon masked (qrtr-ns, rmtfs, pd-mapper,
+qcom-rfs-server, ModemManager, particle-*). So neither the kernel build,
+the firmware set, nor Particle's services are the difference. The DTB GRUB
+boots (`/boot/dtb_a/combined-dtb.dtb`) is byte-identical to ours; what
+differs is what the bootloader adds to it: UEFI passes an 11-bank
+`/memory` node (`/sys/firmware/fdt`, saved in ~/tachyon-backups/phase2/
+dtb-compare/), U-Boot passes the 4 flat banks it got from XBL
+(0x80000000-0x280000000 with no holes, `bdinfo`). Every UEFI hole is
+already a `no-map` carveout in the DTS EXCEPT 0xb9700000-0xc0000000
+(105 MiB) — exactly where U-Boot's LMB put the FDT and got the
+"Synchronous Abort" (hypervisor-protected memory that Linux was told is
+RAM). Under Nerves the kernel reported 8388608K total vs 7818716K under
+UEFI. Fix: `linux/patches/0001-arm64-dts-qcm6490-tachyon-reserve-the-
+b9700000-hole.patch` (reserved-memory `memory@b9700000`, no-map) wired
+in via `BR2_LINUX_KERNEL_PATCH`. Whether this alone brings the scan
+results back is the next flash test; if it does not, the remaining
+difference is only the bootloader-added nodes (`qcom,platform-parts-info`,
+`linux,uefi-*`) and boot timing (ath11k probes at ~5 s under Nerves vs
+~15 s under Ubuntu).
 
 Then: A/B upgrade + revert on hardware (saveenv works now), `mix upload`
 end-to-end over SSH.

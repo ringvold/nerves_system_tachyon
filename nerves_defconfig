@@ -40,6 +40,11 @@ BR2_LINUX_KERNEL_CUSTOM_TARBALL_LOCATION="https://github.com/particle-iot/tachyo
 BR2_LINUX_KERNEL_USE_CUSTOM_CONFIG=y
 BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="${NERVES_DEFCONFIG_DIR}/linux/config-6.8.0-1058-particle"
 BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="${NERVES_DEFCONFIG_DIR}/linux/nerves.fragment"
+# Nerves-specific kernel patches (linux/patches/*.patch). 0001 marks the
+# 0xb9700000-0xc0000000 hole as no-map: UEFI's memory map excludes it, but
+# U-Boot hands the kernel a flat 8 GiB memory node, so without the
+# reservation Linux treats hypervisor-protected memory as RAM.
+BR2_LINUX_KERNEL_PATCH="${NERVES_DEFCONFIG_DIR}/linux/patches"
 BR2_LINUX_KERNEL_DTS_SUPPORT=y
 BR2_LINUX_KERNEL_INTREE_DTS_NAME="qcom/qcm6490-tachyon"
 BR2_LINUX_KERNEL_NEEDS_HOST_OPENSSL=y

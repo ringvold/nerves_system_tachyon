@@ -1,0 +1,23 @@
+--- a/arch/arm64/boot/dts/qcom/qcm6490-tachyon.dts
++++ b/arch/arm64/boot/dts/qcom/qcm6490-tachyon.dts
+@@ -31,6 +31,20 @@
+     qcom,msm-id = <0x1f1 0x10000>;
+ 
+     reserved-memory {
++        /*
++         * Not RAM for the application processor on the 1.2.x boot
++         * firmware: the UEFI memory map ends the 0x9ae00000 bank at
++         * 0xb9700000 and only resumes at 0xc3400000 (tz-stat/tags/
++         * qtee/trusted_apps cover 0xc0000000-0xc3400000). A bootloader
++         * that hands over a flat memory node (U-Boot) would otherwise
++         * let Linux allocate here; accesses fault (synchronous external
++         * abort at 0xbb6d4000 observed in U-Boot).
++         */
++        memory@b9700000 {
++            reg = <0x0 0xb9700000 0x0 0x6900000>;
++            no-map;
++        };
++
+         rmtfs_mem: memory@f8500000 {
+             compatible = "qcom,rmtfs-mem";
+             reg = <0x0 0xf8500000 0x0 0x600000>;
