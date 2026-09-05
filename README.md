@@ -119,10 +119,11 @@ mix deps.get
 mix firmware
 ```
 
-The first install goes over USB in EDL mode (`support/edl/build-bundle.sh`
-turns the `.fw` into one flashable bundle); every update after that is
-`mix upload` over Wi-Fi. The full flow — including Wi-Fi setup and refreshing
-the firmware blobs — is in [HOWTO-build.md](HOWTO-build.md).
+The first install goes over USB in EDL mode: `mix tachyon.bundle` turns the
+`.fw` into one flashable bundle (add `--flash` to flash it), then every
+update after that is `mix upload` over Wi-Fi. The full flow — including Wi-Fi
+setup and refreshing the firmware blobs — is in
+[HOWTO-build.md](HOWTO-build.md).
 
 This system is not published to hex.pm; reference it from your project as a
 git/path dependency:
