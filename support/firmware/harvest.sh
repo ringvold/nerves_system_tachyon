@@ -47,6 +47,10 @@ done
 # hardware). The WCN6855/hw2.0 board-2.bin does carry that exact entry, so
 # use it there.
 cp "$FW/ath11k/WCN6855/hw2.0/board-2.bin.zst" "$FW/ath11k/QCA6698AQ/hw2.1/board-2.bin.zst"
+# The stock QCA6698AQ dir also has no regdb.bin; ath11k treats it as
+# optional, but give it the WCN6855 one so regulatory data is not left to
+# whatever the board data defaults to.
+cp "$FW/ath11k/WCN6855/hw2.0/regdb.bin.zst" "$FW/ath11k/QCA6698AQ/hw2.1/regdb.bin.zst"
 debugfs -R "rdump /lib/firmware/qca $FW" "$IMG" >/dev/null
 # Plain file if the image has it, else the zstd one (the kernel accepts both)
 debugfs -R "dump /lib/firmware/qcom/qcm6490/qupv3fw.elf $FW/qcom/qcm6490/qupv3fw.elf" "$IMG" >/dev/null 2>&1 \
