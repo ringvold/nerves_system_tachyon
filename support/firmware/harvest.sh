@@ -1,19 +1,31 @@
 #!/bin/sh
-# Harvest the firmware blobs the Tachyon needs from a stock Particle Ubuntu
-# rootfs image into this system's rootfs_overlay (gitignored — the blobs are
-# Qualcomm/Particle-owned and for personal use only). Buildroot's
-# linux-firmware package does not carry the Tachyon's set, and Particle's
-# board data may be device specific, so the stock image is the source.
+# Harvest the firmware lookup tree the Tachyon needs from a stock Particle
+# Ubuntu rootfs image into this system's rootfs_overlay (gitignored — the
+# blobs are Qualcomm/Particle-owned and for personal use only).
 #
-# What is taken, and why:
-#   ath11k/WCN6855/hw2.0   Wi-Fi 6E over PCIe (the DTB's wifi@0 is
-#                          qcom,wcn6855-wifi; the WCN6750 AHB node is disabled)
-#   qca/                   Bluetooth (BT_QCA over the GENI UART)
-#   qcom/qcm6490/qupv3fw*  GENI QUP firmware — the kernel asks for it for
-#                          every I2C/SPI controller ("Direct firmware load for
-#                          qupv3fw.elf failed" without it)
-# Files stay zstd-compressed as shipped; the kernel is built with
-# CONFIG_FW_LOADER_COMPRESS_ZSTD.
+# How firmware is laid out on the stock image (Particle's tachyon-firmware
+# package), and what Nerves does with it:
+#
+#   /lib/firmware/updates/    searched by the kernel BEFORE /lib/firmware/.
+#     ath11k/QCA6698AQ/hw2.1/ {amss.bin,board.bin,m3.bin,regdb.bin} — SYMLINKS
+#                             into /vendor/wlan/. board.bin is the Tachyon's
+#                             own calibration; the generic board-2.bin under
+#                             /lib/firmware/ath11k has no entry for this board
+#                             (verified on hardware: "failed to fetch board
+#                             data ... qmi-board-id=255", and with a generic
+#                             entry forced in the radio stays at rx=0).
+#     qca/                    Bluetooth firmware — symlinks into /vendor/btfw/
+#     qupv3fw.elf             GENI QUP firmware, requested by that bare name
+#     ...                     modem/DSP/GPU images — symlinks into /vendor/image/
+#   /vendor                   the core_nhlos_a partition on UFS LUN 6 (vfat,
+#                             "NON-HLOS": wlan/, btfw/, image/), mounted read-
+#                             only by stock's fstab. It is already on every
+#                             board and is never written by Nerves.
+#
+# So this script copies the updates/ tree with its symlinks intact, and the
+# system mounts core_nhlos_a on /vendor via erlinit (see
+# rootfs_overlay/etc/erlinit.config). No blob is duplicated into the rootfs
+# and the firmware stays whatever the flashed NON-HLOS set is.
 #
 # The rootfs image is read with debugfs (no mounting, no root). Get it with
 #   unzip <tachyon OS zip> rootfs.ext4          (1.2.x packages)
@@ -29,44 +41,25 @@ FW="$OVERLAY/lib/firmware"
 
 command -v debugfs >/dev/null 2>&1 || { echo "debugfs (e2fsprogs) is required" >&2; exit 1; }
 
-rm -rf "$FW/ath11k" "$FW/qca" "$FW/qcom"
-# rdump creates the last path component itself, so only make the parents
-mkdir -p "$FW/ath11k" "$FW/qcom/qcm6490"
+rm -rf "$FW/ath11k" "$FW/qca" "$FW/qcom" "$FW/updates"
+mkdir -p "$FW/updates" "$OVERLAY/vendor"
 
-# ath11k identifies the Tachyon's chip as QCA6698AQ hw2.1 (seen in dmesg:
-# "Direct firmware load for ath11k/QCA6698AQ/hw2.1/amss.bin"), the
-# industrial variant of the WCN6855 named in the DTB. Take both, plus
-# QCA2066 which the stock tree symlinks into.
-for chip in QCA6698AQ WCN6855 QCA2066; do
-    debugfs -R "rdump /lib/firmware/ath11k/$chip $FW/ath11k" "$IMG" >/dev/null
+# rdump creates the last path component itself and preserves symlinks
+for d in ath11k qca; do
+    debugfs -R "rdump /lib/firmware/updates/$d $FW/updates" "$IMG" >/dev/null
 done
-# ath11k only searches board-2.bin in the QCA6698AQ/hw2.1 directory, and the
-# stock 1.2.x copy there has no entry for the Tachyon's radio
-# (bus=pci,vendor=17cb,device=1103,subsystem-vendor=17cb,
-# subsystem-device=0108,qmi-chip-id=18,qmi-board-id=255 — verified on
-# hardware). The WCN6855/hw2.0 board-2.bin does carry that exact entry, so
-# use it there.
-cp "$FW/ath11k/WCN6855/hw2.0/board-2.bin.zst" "$FW/ath11k/QCA6698AQ/hw2.1/board-2.bin.zst"
-# The stock QCA6698AQ dir also has no regdb.bin; ath11k treats it as
-# optional, but give it the WCN6855 one so regulatory data is not left to
-# whatever the board data defaults to.
-cp "$FW/ath11k/WCN6855/hw2.0/regdb.bin.zst" "$FW/ath11k/QCA6698AQ/hw2.1/regdb.bin.zst"
-debugfs -R "rdump /lib/firmware/qca $FW" "$IMG" >/dev/null
-# Plain file if the image has it, else the zstd one (the kernel accepts both)
-debugfs -R "dump /lib/firmware/qcom/qcm6490/qupv3fw.elf $FW/qcom/qcm6490/qupv3fw.elf" "$IMG" >/dev/null 2>&1 \
-    || debugfs -R "dump /lib/firmware/qcom/qcm6490/qupv3fw.elf.zst $FW/qcom/qcm6490/qupv3fw.elf.zst" "$IMG" >/dev/null
+debugfs -R "dump /lib/firmware/updates/qupv3fw.elf $FW/updates/qupv3fw.elf" "$IMG" >/dev/null 2>&1 \
+    || debugfs -R "dump /lib/firmware/qcom/qcm6490/qupv3fw.elf $FW/updates/qupv3fw.elf" "$IMG" >/dev/null
 find "$FW" -type f -size 0 -delete
 
-# Ship the blobs uncompressed. The kernel is built with
-# FW_LOADER_COMPRESS_ZSTD, yet on hardware mhi/ath11k reported ENOENT for
-# amss.bin while amss.bin.zst was present (2026-09-05); plain files are
-# what upstream linux-firmware ships anyway.
+# Any regular file that is still zstd-compressed: ship it plain (the kernel
+# is built with FW_LOADER_COMPRESS_ZSTD but reported ENOENT for .zst files
+# on hardware)
 if command -v zstd >/dev/null 2>&1; then
     find "$FW" -type f -name '*.zst' -exec zstd -q -d --rm {} \;
-else
-    echo "zstd not found: leaving .zst files compressed" >&2
 fi
 
-echo "harvested into $FW:"
-find "$FW" -type f | sed "s#^$FW/#  #" | sort | head -40
-echo "  ... $(find "$FW" -type f | wc -l | tr -d ' ') files, $(du -sh "$FW" | cut -f1)"
+echo "harvested into $FW/updates:"
+find "$FW/updates" \( -type f -o -type l \) | sed "s#^$FW/updates/#  #" | sort | head -30
+echo "  ... $(find "$FW/updates" -type f | wc -l | tr -d ' ') files, $(find "$FW/updates" -type l | wc -l | tr -d ' ') symlinks into /vendor"
+echo "remember: /vendor must be mounted from core_nhlos_a (erlinit.config)"
