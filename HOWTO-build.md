@@ -27,19 +27,21 @@ ath11k Wi-Fi firmware, the Bluetooth symlinks and the GENI QUP firmware.
 ## 2. First install (EDL, once per board)
 
 The very first install cannot use the network, so it goes over USB in EDL
-mode. Build a bundle from the `.fw` and flash it:
+mode. One script turns the `.fw` into a flashable bundle:
 
 ```sh
 cd ../nerves_system_tachyon
-STOCK=~/.particle/downloads/tachyon-ubuntu-24.04-RoW-headless-1.2.24.zip
 FW=../tachyon_hello/_build/tachyon_dev/nerves/images/tachyon_hello.fw
-UBOOT=~/.nerves/artifacts/nerves_system_tachyon-portable-0.1.0/images/u-boot-dtb.bin
+sh support/edl/build-bundle.sh "$FW"      # -> <fw>-bundle.zip
 
-sh support/edl/fw-to-images.sh "$FW" "$UBOOT" /tmp/app-images
-sh support/edl/make-bundle.sh /tmp/app-images "$STOCK" /tmp/nerves-bundle
 # put the board in EDL (hold power to red, keep holding to the yellow EDL LED)
-particle flash --tachyon /tmp/nerves-bundle.zip
+particle flash --tachyon ../tachyon_hello/_build/tachyon_dev/nerves/images/tachyon_hello-bundle.zip
 ```
+
+`build-bundle.sh` finds `u-boot-dtb.bin` in the built system artifact, runs
+`fw-to-images.sh` + `make-bundle.sh`, and defaults the stock package to the
+1.2.24 zip in `~/.particle/downloads` (pass a different one as the second
+argument).
 
 This writes our U-Boot into `uefi_a`/`uefi_b`, the Nerves partition table, and
 the firmware. Recovery is always `particle tachyon factory-restore` (or

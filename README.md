@@ -4,29 +4,34 @@ This is the base Nerves System configuration for the
 [Particle Tachyon](https://www.particle.io/tachyon/) single-board computer
 (Qualcomm Dragonwing QCM6490).
 
-**Status: pre-alpha, does not boot on hardware yet.** See
-[project-brief.md](project-brief.md) for the plan and current phase.
+**Status: boots on hardware.** Nerves boots to an IEx prompt on the serial
+console, Wi-Fi works, and A/B firmware updates over `mix upload` are
+verified. See [HOWTO-build.md](HOWTO-build.md) for the build/flash/upload
+flow and [project-brief.md](project-brief.md) for the plan.
 
 | Feature        | Description                                            |
 | -------------- | ------------------------------------------------------ |
 | CPU            | Qualcomm QCM6490 (8× Kryo 670, aarch64)                |
 | Memory         | 4–8 GB DRAM                                            |
 | Storage        | 64–128 GB UFS                                          |
-| Linux kernel   | Particle's Qualcomm-based kernel fork                  |
+| Linux kernel   | Particle's Qualcomm-based kernel fork (6.8)            |
 | IEx terminal   | Serial console via the 10-pin debug connector          |
 | GPIO, I2C, SPI | Yes - [Elixir Circuits](https://github.com/elixir-circuits) (40-pin header) |
-| WiFi           | Wi-Fi 6E (ath11k / WCN6750) — planned                  |
+| WiFi           | Working — ath11k, WCN6855 / QCA6698AQ on PCIe          |
+| Bluetooth      | Firmware present (WCN6855); not yet exercised          |
 | 5G modem       | Quectel baseband via QMI — planned                     |
 | Ethernet       | No built-in Ethernet (USB adapters possible)           |
-| HW watchdog    | Planned                                                |
+| HW watchdog    | Qualcomm driver built in; heartbeat not yet wired      |
 
 ## Architecture
 
 The Tachyon boots through Qualcomm's proprietary boot chain into open-source
-U-Boot, which then boots Linux:
+U-Boot, which then boots Linux. On the 1.2.x line XBL loads a "UEFI" image
+from `uefi_a`/`uefi_b`; we put our U-Boot there in place of Qualcomm's UEFI,
+so XBL hands off straight to U-Boot:
 
 ```
-BootROM → XBL/ABL (Qualcomm, untouched) → U-Boot (Particle fork) → Linux
+BootROM → XBL (Qualcomm, untouched) → U-Boot (our build, in uefi_a/b) → Linux
 ```
 
 Because real U-Boot runs on this board, the Nerves A/B firmware update model
@@ -81,7 +86,7 @@ device's 4096, so kernel and DTB are written raw at fixed offsets
 
 U-Boot itself does not live on LUN 0. XBL loads the "UEFI" image from
 `uefi_a`/`uefi_b` on LUN 6; our U-Boot (env-SCSI patches, `uboot/`) is
-wrapped as a test-signed ELF (`support/edl/bin2elf.py` + `qtestsign`, Secure
+wrapped as a test-signed ELF (`support/edl/bin2elf.exs` + `qtestsign`, Secure
 Boot is off on the Tachyon) and written there in place of the stock
 Qualcomm UEFI. XBL, the rest of LUN 6, and the modem NV on LUN 5 are never
 touched. A bad bootloader is always recoverable via EDL factory restore.
@@ -114,12 +119,22 @@ mix deps.get
 mix firmware
 ```
 
+The first install goes over USB in EDL mode (`support/edl/build-bundle.sh`
+turns the `.fw` into one flashable bundle); every update after that is
+`mix upload` over Wi-Fi. The full flow — including Wi-Fi setup and refreshing
+the firmware blobs — is in [HOWTO-build.md](HOWTO-build.md).
+
 This system is not published to hex.pm; reference it from your project as a
 git/path dependency:
 
 ```elixir
 {:nerves_system_tachyon, github: "ringvold/nerves_system_tachyon", runtime: false, targets: :tachyon}
 ```
+
+The Wi-Fi/Bluetooth firmware the system needs is committed under
+`rootfs_overlay/lib/firmware` (Qualcomm/Particle-owned, personal use only —
+see `support/firmware/NOTICE.md`); the heavier GPU/DSP/modem blobs are
+re-harvested on demand with `support/firmware/harvest.sh`.
 
 ## Console access
 
