@@ -66,6 +66,9 @@ BR2_PACKAGE_WPA_SUPPLICANT_DEBUG_SYSLOG=y
 BR2_PACKAGE_WPA_SUPPLICANT_WPS=y
 BR2_PACKAGE_WPA_SUPPLICANT_WPA3=y
 BR2_PACKAGE_WPA_SUPPLICANT_CTRL_IFACE=y
+BR2_PACKAGE_WPA_SUPPLICANT_CLI=y
+# iw for Wi-Fi bring-up and debugging (channel/regulatory/scan visibility)
+BR2_PACKAGE_IW=y
 BR2_PACKAGE_HOST_KMOD_XZ=y
 # U-Boot from Particle's fork (2025.04 base, "tachyon" branch), pinned by
 # commit. The Nerves patch dir adds the env-in-SCSI backport; the fragment

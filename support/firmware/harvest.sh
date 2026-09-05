@@ -52,6 +52,21 @@ debugfs -R "dump /lib/firmware/updates/qupv3fw.elf $FW/updates/qupv3fw.elf" "$IM
     || debugfs -R "dump /lib/firmware/qcom/qcm6490/qupv3fw.elf $FW/updates/qupv3fw.elf" "$IMG" >/dev/null
 find "$FW" -type f -size 0 -delete
 
+# Board-data override. The 1.2.x NON-HLOS points board.bin at
+# /vendor/wlan/bdwlang.elf, and with that file the radio probes cleanly but
+# never sees a single BSS; the 1.1.x packages pointed board.bin at
+# /vendor/image/bdwlan.elf (md5 61231d6d…), which is what worked with this
+# kernel. Pass that file (extracted from the 1.1.43 NON-HLOS.bin image/ dir
+# with mtools) as BOARD_BIN=<path> to ship it as a real file instead of the
+# symlink.
+if [ -n "${BOARD_BIN:-}" ]; then
+    for d in "$FW"/updates/ath11k/*/hw*; do
+        [ -d "$d" ] || continue
+        rm -f "$d/board.bin"; cp "$BOARD_BIN" "$d/board.bin"
+    done
+    echo "board.bin overridden from $BOARD_BIN"
+fi
+
 # Any regular file that is still zstd-compressed: ship it plain (the kernel
 # is built with FW_LOADER_COMPRESS_ZSTD but reported ENOENT for .zst files
 # on hardware)
