@@ -27,21 +27,20 @@ ath11k Wi-Fi firmware, the Bluetooth symlinks and the GENI QUP firmware.
 ## 2. First install (EDL, once per board)
 
 The very first install cannot use the network, so it goes over USB in EDL
-mode. One script turns the `.fw` into a flashable bundle:
+mode. The system ships a mix task that finds the `.fw` and the bootloader
+for you and builds the bundle:
 
 ```sh
-cd ../nerves_system_tachyon
-FW=../tachyon_hello/_build/tachyon_dev/nerves/images/tachyon_hello.fw
-sh support/edl/build-bundle.sh "$FW"      # -> <fw>-bundle.zip
-
+export MIX_TARGET=tachyon
+mix tachyon.bundle                 # -> _build/.../images/<app>-bundle.zip
 # put the board in EDL (hold power to red, keep holding to the yellow EDL LED)
-particle flash --tachyon ../tachyon_hello/_build/tachyon_dev/nerves/images/tachyon_hello-bundle.zip
+mix tachyon.bundle --flash         # build and flash in one go
 ```
 
-`build-bundle.sh` finds `u-boot-dtb.bin` in the built system artifact, runs
-`fw-to-images.sh` + `make-bundle.sh`, and defaults the stock package to the
-1.2.24 zip in `~/.particle/downloads` (pass a different one as the second
-argument).
+Options: `--stock <zip>` to pick a different stock OS package (defaults to the
+1.2.24 headless zip in `~/.particle/downloads`) and `--out <dir>` for the
+output location. Under the hood it runs `support/edl/build-bundle.sh`, which
+you can also call directly with a `.fw` path if you prefer a plain script.
 
 This writes our U-Boot into `uefi_a`/`uefi_b`, the Nerves partition table, and
 the firmware. Recovery is always `particle tachyon factory-restore` (or

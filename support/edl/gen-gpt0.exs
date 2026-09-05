@@ -143,7 +143,7 @@ defmodule Gpt do
   end
 
   # first index whose 16-byte type GUID is all zero (or @num_entries)
-  defp count_entries(entries, i) when i == @num_entries, do: i
+  defp count_entries(_entries, i) when i == @num_entries, do: i
   defp count_entries(entries, i) do
     case binary_part(entries, i * @entry_size, 16) do
       <<0::128>> -> i
