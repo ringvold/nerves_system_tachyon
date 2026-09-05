@@ -40,6 +40,13 @@ mkdir -p "$FW/ath11k" "$FW/qcom/qcm6490"
 for chip in QCA6698AQ WCN6855 QCA2066; do
     debugfs -R "rdump /lib/firmware/ath11k/$chip $FW/ath11k" "$IMG" >/dev/null
 done
+# ath11k only searches board-2.bin in the QCA6698AQ/hw2.1 directory, and the
+# stock 1.2.x copy there has no entry for the Tachyon's radio
+# (bus=pci,vendor=17cb,device=1103,subsystem-vendor=17cb,
+# subsystem-device=0108,qmi-chip-id=18,qmi-board-id=255 — verified on
+# hardware). The WCN6855/hw2.0 board-2.bin does carry that exact entry, so
+# use it there.
+cp "$FW/ath11k/WCN6855/hw2.0/board-2.bin.zst" "$FW/ath11k/QCA6698AQ/hw2.1/board-2.bin.zst"
 debugfs -R "rdump /lib/firmware/qca $FW" "$IMG" >/dev/null
 # Plain file if the image has it, else the zstd one (the kernel accepts both)
 debugfs -R "dump /lib/firmware/qcom/qcm6490/qupv3fw.elf $FW/qcom/qcm6490/qupv3fw.elf" "$IMG" >/dev/null 2>&1 \
