@@ -17,7 +17,7 @@
 #   artifact's images/ dir). Filenames in the XML are relative, so run
 #   particle flash from that directory. With --with-gpt the XML also
 #   programs gpt_main0-nerves.bin / gpt_backup0-nerves.bin (from
-#   gen-gpt0.py, expected in <images-dir>) so a stock board gets the Nerves
+#   gen-gpt0.exs, expected in <images-dir>) so a stock board gets the Nerves
 #   partition table in the same flash; pair it with patch0-nerves.xml.
 set -eu
 
@@ -78,7 +78,7 @@ program() {
     [ "${KEEP_DATA:-0}" = "1" ] || program data_invalidate $APP_LBA 32 ff-128k.bin
     if [ "$WITH_GPT" = "--with-gpt" ]; then
         [ -f "$IMAGES/gpt_main0-nerves.bin" ] && [ -f "$IMAGES/gpt_backup0-nerves.bin" ] \
-            || { echo "gpt_*-nerves.bin missing in $IMAGES (run gen-gpt0.py)" >&2; exit 1; }
+            || { echo "gpt_*-nerves.bin missing in $IMAGES (run gen-gpt0.exs)" >&2; exit 1; }
         # Same shape as the stock bundle: the backup GPT sits in the last
         # five sectors, located by firehose from NUM_DISK_SECTORS.
         printf '  <program SECTOR_SIZE_IN_BYTES="%s" file_sector_offset="0" filename="gpt_main0-nerves.bin" label="PrimaryGPT" num_partition_sectors="6" partofsingleimage="true" physical_partition_number="0" start_sector="0" />\n' "$SECTOR"

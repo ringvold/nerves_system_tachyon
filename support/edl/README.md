@@ -28,8 +28,8 @@ a stock package zip:
 
 | where | what |
 | --- | --- |
-| LUN 6 `uefi_a` / `uefi_b` | `u-boot-uefi.elf`: u-boot-dtb.bin wrapped as an ELF at 0x9fb00000 (`bin2elf.py`) and test-signed as image type `uefi` (`qtestsign`). XBL loads it exactly like the stock Qualcomm `uefi.elf`. Verified on hardware 2026-09-05. |
-| LUN 0 GPT | `gpt_main0-nerves.bin` / `gpt_backup0-nerves.bin` (`gen-gpt0.py`): stock p1-p3 (`efi`, `persist`, `misc`) copied byte for byte, then p4 uboot_env, p5 boot, p6 rootfs_a, p7 rootfs_b, p8 data. `patch0-nerves.xml` makes firehose fix the disk-size dependent fields (p8 end, backup header, CRCs) from `NUM_DISK_SECTORS`, so one bundle fits every UFS size. |
+| LUN 6 `uefi_a` / `uefi_b` | `u-boot-uefi.elf`: u-boot-dtb.bin wrapped as an ELF at 0x9fb00000 (`bin2elf.exs`) and test-signed as image type `uefi` (`qtestsign`). XBL loads it exactly like the stock Qualcomm `uefi.elf`. Verified on hardware 2026-09-05. |
+| LUN 0 GPT | `gpt_main0-nerves.bin` / `gpt_backup0-nerves.bin` (`gen-gpt0.exs`): stock p1-p3 (`efi`, `persist`, `misc`) copied byte for byte, then p4 uboot_env, p5 boot, p6 rootfs_a, p7 rootfs_b, p8 data. `patch0-nerves.xml` makes firehose fix the disk-size dependent fields (p8 end, backup header, CRCs) from `NUM_DISK_SECTORS`, so one bundle fits every UFS size. |
 | LUN 0 p4-p8 | uboot-env.bin, kernel and DTB raw into the slot-A areas of p5, rootfs.squashfs into p6, 128 KiB of 0xff at the head of p7 and p8 (invalidate, as fwup's complete task does). |
 
 Sectors are the fwup 512-byte offsets in `fwup_include/fwup-common.conf`

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Turn u-boot-dtb.bin into the "UEFI" image XBL loads from uefi_a/uefi_b on
 # the 1.2.x (new-BP) Tachyon firmware: wrap it as a single-segment ELF at
-# the stock uefi.elf load address (bin2elf.py) and add a Qualcomm hash
+# the stock uefi.elf load address (bin2elf.exs) and add a Qualcomm hash
 # segment + test signature (qtestsign, image type "uefi"). Secure Boot is
 # off on the Tachyon (SBL log: "Secure Boot: Off"), so the test signature
 # is accepted. Verified on hardware 2026-09-05.
@@ -24,6 +24,6 @@ fi
 
 TMP=$(mktemp)
 trap 'rm -f "$TMP"' EXIT
-python3 "$HERE/bin2elf.py" "$UBOOT" "$TMP" >/dev/null
+elixir "$HERE/bin2elf.exs" "$UBOOT" "$TMP" >/dev/null
 python3 "$QTESTSIGN_DIR/qtestsign.py" -v6 uefi -o "$OUT" "$TMP" >/dev/null
 echo "wrote $OUT ($(wc -c < "$OUT" | tr -d ' ') bytes) from $(basename "$UBOOT")"

@@ -7,7 +7,7 @@
 # What it programs, and nothing else:
 #   LUN 6 uefi_a/uefi_b   our U-Boot as the UEFI image (make-uefi-elf.sh),
 #                         in place of the stock Qualcomm uefi.elf
-#   LUN 0 GPT             Nerves layout: p1-p3 stock + p4-p8 (gen-gpt0.py),
+#   LUN 0 GPT             Nerves layout: p1-p3 stock + p4-p8 (gen-gpt0.exs),
 #                         plus patch0 so p8 ends at the real disk size
 #   LUN 0 p4-p8           uboot-env.bin, kernel, DTB, rootfs_a, invalidators
 # XBL (LUN 1/2), the rest of LUN 6 (firmware set) and the modem NV on LUN 5
@@ -69,7 +69,7 @@ done
 "$HERE/make-uefi-elf.sh" "$IMAGES/u-boot-dtb.bin" "$D/u-boot-uefi.elf"
 UEFI_SECTORS=$(( ($(wc -c < "$D/u-boot-uefi.elf") + 4095) / 4096 ))
 [ "$UEFI_SECTORS" -le "$UEFI_A_COUNT" ] || { echo "u-boot-uefi.elf ($UEFI_SECTORS sectors) exceeds uefi slot ($UEFI_A_COUNT)" >&2; exit 1; }
-python3 "$HERE/gen-gpt0.py" "$STOCK/gpt_main0.bin" "$STOCK/patch0.xml" "$D"
+elixir "$HERE/gen-gpt0.exs" "$STOCK/gpt_main0.bin" "$STOCK/patch0.xml" "$D"
 "$HERE/gen-rawprogram0.sh" "$D" "$D/rawprogram0-nerves.xml" --with-gpt
 
 cat > "$D/rawprogram6-nerves.xml" <<EOF
