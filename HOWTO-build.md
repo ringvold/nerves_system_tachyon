@@ -1,0 +1,98 @@
+# Building and flashing Nerves firmware for the Tachyon
+
+The short version: the Wi-Fi/BT firmware the system needs is already
+committed, so from a clone you go straight to `mix firmware`. You only touch
+the firmware harvest when you want to refresh it against a newer stock OS or
+pull in the heavy blobs (GPU/DSP/modem) that Wi-Fi does not need.
+
+## 0. One-time host setup
+
+- Elixir + Nerves (`mix archive.install hex nerves_bootstrap`).
+- Docker (the Buildroot cross-build runs in a container on macOS).
+- Particle CLI (`particle`) for downloading the stock OS package and for the
+  first EDL install.
+
+## 1. Build the application firmware
+
+```sh
+cd ../tachyon_hello                 # the example app; your app is the same
+export MIX_TARGET=tachyon
+mix deps.get
+mix firmware                        # -> _build/tachyon_dev/nerves/images/tachyon_hello.fw
+```
+
+That is all a normal build needs — the committed overlay already carries the
+ath11k Wi-Fi firmware, the Bluetooth symlinks and the GENI QUP firmware.
+
+## 2. First install (EDL, once per board)
+
+The very first install cannot use the network, so it goes over USB in EDL
+mode. Build a bundle from the `.fw` and flash it:
+
+```sh
+cd ../nerves_system_tachyon
+STOCK=~/.particle/downloads/tachyon-ubuntu-24.04-RoW-headless-1.2.24.zip
+FW=../tachyon_hello/_build/tachyon_dev/nerves/images/tachyon_hello.fw
+UBOOT=~/.nerves/artifacts/nerves_system_tachyon-portable-0.1.0/images/u-boot-dtb.bin
+
+sh support/edl/fw-to-images.sh "$FW" "$UBOOT" /tmp/app-images
+sh support/edl/make-bundle.sh /tmp/app-images "$STOCK" /tmp/nerves-bundle
+# put the board in EDL (hold power to red, keep holding to the yellow EDL LED)
+particle flash --tachyon /tmp/nerves-bundle.zip
+```
+
+This writes our U-Boot into `uefi_a`/`uefi_b`, the Nerves partition table, and
+the firmware. Recovery is always `particle tachyon factory-restore` (or
+`particle flash --tachyon <stock zip>`) plus `particle tachyon restore` for
+the modem NV.
+
+## 3. Updates after that (over Wi-Fi)
+
+Once the device is on Wi-Fi (configure it with `VintageNetWiFi.quick_configure`
+over the serial console, or bake credentials into the app config):
+
+```sh
+export MIX_TARGET=tachyon
+mix firmware
+mix upload 192.168.x.y            # writes the inactive A/B slot, reboots into it
+```
+
+No EDL, no USB. If the device was re-flashed via EDL without `KEEP_DATA=1` its
+SSH host key changes; clear the stale entry with
+`ssh-keygen -R 192.168.x.y` before the next upload.
+
+## Refreshing the firmware blobs (maintainers)
+
+Only needed to move to a newer stock OS or to add the heavy GPU/DSP/modem
+firmware. Download the stock package, then harvest:
+
+```sh
+# latest RoW headless (omit --version for the newest); lands in ~/.particle/downloads
+particle tachyon download-package --region RoW --variant headless
+
+# harvest inside a throwaway container so the host needs no extra tools
+docker run --rm --platform linux/arm64 \
+  -e HOME=/root -v "$HOME/.particle/downloads":/root/.particle/downloads:ro \
+  -v "$PWD":/repo alpine sh -c \
+  'apk add -q e2fsprogs e2fsprogs-extra zstd unzip mtools && \
+   sh /repo/support/firmware/harvest.sh'
+```
+
+`harvest.sh` pulls `rootfs.ext4` and `nonhlos.img` out of the zip, derives
+`board.bin` from the NON-HLOS `wlan/` dir, and writes both the committed
+Wi-Fi/BT set and the gitignored heavy set. Re-pin the kernel/U-Boot/layout in
+`nerves_defconfig` if the stock release moved them, then `mix firmware` again.
+
+## Checking for a new stock OS release
+
+There is no public release index, but the CLI resolves "latest":
+
+```sh
+particle tachyon download-package --region RoW --variant headless
+ls -t ~/.particle/downloads/tachyon-ubuntu-24.04-RoW-headless-*.zip | head -1
+```
+
+Compare that version to the one pinned in `nerves_defconfig`
+(`tachyon-ubuntu-24.04-...-1.2.24`). When it is newer, re-harvest and re-test
+before re-pinning. The kernel is pinned separately
+(`stable-6.8.0-1058.59particle6`); a new OS usually bumps it.
