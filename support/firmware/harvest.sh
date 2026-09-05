@@ -58,16 +58,43 @@ cleanup() { [ -n "$TMP" ] && rm -rf "$TMP"; }
 trap cleanup EXIT
 
 if [ ! -e "$SRC" ]; then
-    cat >&2 <<EOF
+    base=$(basename "$SRC" .zip)
+    # Auto-download when the expected stock zip is missing and the Particle
+    # CLI is on PATH (it lands in ~/.particle/downloads). region/variant/
+    # version/distro are read from the expected filename
+    # (tachyon-ubuntu-<distro>-<region>-<variant>-<version>.zip) unless
+    # overridden via HARVEST_* env vars. Not possible inside the harvest
+    # container (no particle there) — run it on the host, or fetch the zip
+    # first.
+    case "$base" in tachyon-ubuntu-*) parseable=1 ;; *) parseable= ;; esac
+    if command -v particle >/dev/null 2>&1 && [ -n "$parseable" ]; then
+        rest=${base#tachyon-ubuntu-}
+        distro=${HARVEST_DISTRO:-$(echo "$rest" | cut -d- -f1)}
+        region=${HARVEST_REGION:-$(echo "$rest" | cut -d- -f2)}
+        variant=${HARVEST_VARIANT:-$(echo "$rest" | cut -d- -f3)}
+        version=${HARVEST_VERSION:-$(echo "$rest" | cut -d- -f4)}
+        echo "stock image missing — downloading via particle tachyon download-package"
+        echo "  region=$region variant=$variant version=$version distro=$distro"
+        particle tachyon download-package --region "$region" --variant "$variant" \
+            --version "$version" --distro_version "$distro" \
+            || { echo "download-package failed (try 'particle login' first)" >&2; exit 1; }
+        [ -e "$SRC" ] || { echo "downloaded, but $SRC still not found — check ~/.particle/downloads" >&2; exit 1; }
+    else
+        cat >&2 <<EOF
 stock image not found: $SRC
 
 Download a Tachyon OS package first (the same one you flash with
-'particle flash --tachyon'), e.g. via the Particle console / CLI, and pass
-its .zip as the first argument (or drop it at the default path above). The
-release is pinned by nerves_defconfig / the layout — keep it on the 1.2.x
-line.
+'particle flash --tachyon'):
+
+  particle tachyon download-package --region RoW --variant headless --version 1.2.24
+
+It lands in ~/.particle/downloads; pass its .zip as the first argument, or
+run this script on a host that has the particle CLI so it downloads for you.
+The release is pinned by nerves_defconfig / the layout — keep it on the
+1.2.x line.
 EOF
-    exit 1
+        exit 1
+    fi
 fi
 
 case "$SRC" in

@@ -64,13 +64,24 @@ SSH host key changes; clear the stale entry with
 ## Refreshing the firmware blobs (maintainers)
 
 Only needed to move to a newer stock OS or to add the heavy GPU/DSP/modem
-firmware. Download the stock package, then harvest:
+firmware. `harvest.sh` fetches the stock package itself when it is missing
+and the `particle` CLI is on PATH (it downloads to `~/.particle/downloads`,
+reading region/variant/version from the expected filename):
 
 ```sh
-# latest RoW headless (omit --version for the newest); lands in ~/.particle/downloads
-particle tachyon download-package --region RoW --variant headless
+sh support/firmware/harvest.sh      # downloads via particle if needed, then harvests
+```
 
-# harvest inside a throwaway container so the host needs no extra tools
+The catch: harvest needs `debugfs`/`mtools`/`zstd`/`unzip`, which aren't on
+macOS by default. So either install those (and `particle`) on the host, or
+split it: fetch the zip on the host, then harvest in a throwaway container.
+
+```sh
+# 1. host: fetch the pinned package (omit --version for the newest)
+particle tachyon download-package --region RoW --variant headless --version 1.2.24
+
+# 2. container: harvest with no host tools needed (particle is not available
+#    here, so the zip from step 1 must already exist)
 docker run --rm --platform linux/arm64 \
   -e HOME=/root -v "$HOME/.particle/downloads":/root/.particle/downloads:ro \
   -v "$PWD":/repo alpine sh -c \
