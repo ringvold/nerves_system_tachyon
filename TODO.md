@@ -176,29 +176,21 @@ different nerves_system_br and break lock resolution). `mix firmware` →
 `iex(1)>` on the serial console with Toolshed. Phase 2's "boot Nerves from
 rootfs_a" is complete.
 
-**Wi-Fi status 2026-09-05 14:30 — ROOT CAUSE CANDIDATE FOUND, fix built,
-flash pending.** Bisection on hardware: our 6.8.12 kernel + our modules
-booted via stock GRUB/UEFI into the Ubuntu 1.2.24 userspace sees
-"Sirkelbakke" on channels 1/6/36/44, and still does with every
-Qualcomm/Particle daemon masked (qrtr-ns, rmtfs, pd-mapper,
-qcom-rfs-server, ModemManager, particle-*). So neither the kernel build,
-the firmware set, nor Particle's services are the difference. The DTB GRUB
-boots (`/boot/dtb_a/combined-dtb.dtb`) is byte-identical to ours; what
-differs is what the bootloader adds to it: UEFI passes an 11-bank
-`/memory` node (`/sys/firmware/fdt`, saved in ~/tachyon-backups/phase2/
-dtb-compare/), U-Boot passes the 4 flat banks it got from XBL
-(0x80000000-0x280000000 with no holes, `bdinfo`). Every UEFI hole is
-already a `no-map` carveout in the DTS EXCEPT 0xb9700000-0xc0000000
-(105 MiB) — exactly where U-Boot's LMB put the FDT and got the
-"Synchronous Abort" (hypervisor-protected memory that Linux was told is
-RAM). Under Nerves the kernel reported 8388608K total vs 7818716K under
-UEFI. Fix: `linux/patches/0001-arm64-dts-qcm6490-tachyon-reserve-the-
-b9700000-hole.patch` (reserved-memory `memory@b9700000`, no-map) wired
-in via `BR2_LINUX_KERNEL_PATCH`. Whether this alone brings the scan
-results back is the next flash test; if it does not, the remaining
-difference is only the bootloader-added nodes (`qcom,platform-parts-info`,
-`linux,uefi-*`) and boot timing (ath11k probes at ~5 s under Nerves vs
-~15 s under Ubuntu).
+**Wi-Fi status 2026-09-05 18:20 — SOLVED (13 BSS on Nerves).** The fix
+needs TWO firmware files, both shipped by `support/firmware/harvest.sh`:
+(1) the newer `amss.bin` from `/lib/firmware/ath11k/QCA6698AQ/hw2.1`
+(WLAN.HSP.1.1-04604, 2025, fw_version 0x110891fc) instead of the
+`/vendor/wlan/amss20.bin` that stock symlinks in (2024, 0x112b7fff), and
+(2) a single-board `board.bin` = the NON-HLOS `wlan/bdwlang.elf`
+(md5 ef28d009). The `board-2.bin` container has no entry for this unit, so
+without a `board.bin` ath11k aborts with "failed to load board data file:
+-2" and the interface vanishes. Proven on hardware with the
+firmware_class custom-path trick before committing to a rebuild: raw
+`iw dev wlan0 scan` returns Sirkelbakke, Skogsyn, CampLyngdal2 and more.
+harvest.sh now requires `BOARD_BIN=<bdwlang.elf>` and ships it as a real
+`board.bin` (no /vendor-mount dependency for Wi-Fi). Next: point
+vintage_net at the network and confirm association + DHCP, then `mix
+upload` over SSH.
 
 Then: A/B upgrade + revert on hardware (saveenv works now), `mix upload`
 end-to-end over SSH.

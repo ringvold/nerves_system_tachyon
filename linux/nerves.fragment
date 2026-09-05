@@ -84,3 +84,15 @@ CONFIG_SYSTEM_REVOCATION_KEYS=""
 # undefined sc7280 platform-data symbols under our fragment-merged config.
 # No video decode needed in Nerves (yet) - disable it.
 # CONFIG_VIDEO_QCOM_IRIS is not set
+
+# The GENI I2C driver (Particle sauce) downloads qupv3fw.elf into each
+# serial engine the bootloader did not initialise. It is built in and
+# probes at 0.4 s -- before the squashfs root exists -- so the request
+# fails with ENOENT and the I2C buses stay dead (UEFI pre-loads the SEs
+# for stock Ubuntu, U-Boot only sets up the console UART). It cannot be a
+# module (it uses the non-exported buses_log_info tracepoint), so embed
+# the firmware in the kernel image instead. The file comes from the
+# harvested stock tree (support/firmware/harvest.sh); the directory is
+# the path of this repo inside the Nerves Docker build container.
+CONFIG_EXTRA_FIRMWARE="qupv3fw.elf"
+CONFIG_EXTRA_FIRMWARE_DIR="/nerves/env/nerves_system_tachyon/rootfs_overlay/lib/firmware/updates"
