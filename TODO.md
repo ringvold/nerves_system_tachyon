@@ -218,11 +218,26 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
 
 ## Phase 3 — Peripherals (gated on Phase 2)
 
+- [ ] **Qualcomm IPC stack: qrtr + pd-mapper + rmtfs (blocks battery AND
+      modem).** Battery/charger data comes from a service on the ADSP reached
+      over `pmic_glink`; on Nerves the ADSP/CDSP boot fine but the battery
+      service never answers — `/sys/class/power_supply/qcom-battmgr-bat/{capacity,
+      status}` return `EAGAIN` (verified 2026-09-06 on gravity-ostrich), and
+      `pmic_glink` also logs "Failed to create device link" for the USB-C PD
+      side. Stock brings the ADSP's protection-domain services up with the
+      `qrtr-ns`, `pd-mapper` and `rmtfs` daemons (systemd); Nerves runs none of
+      them. The 5G modem (QMI) needs the same stack, so do it once here:
+      Buildroot packages (or ports) for qrtr, pd-mapper, rmtfs (+ the
+      persist/rmtfs modem partitions via the setup-modem-symlinks logic), then
+      re-harvest the remoteproc/modem firmware (currently gitignored — see
+      support/firmware/harvest.sh). `TachyonHello.Power` (in the app) is
+      already written and correct; it returns data once this backend is up.
 - [ ] Add a custom Buildroot package for the ath11k firmware — harvest
       from stock `/lib/firmware/ath11k/WCN6750` (zstd-compressed); no
       Buildroot symbol exists. Bring up Wi-Fi via vintage_net
 - [ ] 5G modem: NOTE — modem is RF-locked in the 24.04 beta and still leans
       on 20.04 components upstream. Re-evaluate vintage_net_qmi when Particle
-      unlocks it (mind NA vs RoW firmware; this unit is RoW)
+      unlocks it (mind NA vs RoW firmware; this unit is RoW). Needs the
+      qrtr/pd-mapper/rmtfs stack above first.
 - [ ] Test GPIO/I2C/SPI on the 40-pin header with circuits_* (check TXS0108E
       level-shifter behavior)
