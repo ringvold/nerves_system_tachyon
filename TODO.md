@@ -226,12 +226,24 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       `pmic_glink` also logs "Failed to create device link" for the USB-C PD
       side. Stock brings the ADSP's protection-domain services up with the
       `qrtr-ns`, `pd-mapper` and `rmtfs` daemons (systemd); Nerves runs none of
-      them. The 5G modem (QMI) needs the same stack, so do it once here:
-      Buildroot packages (or ports) for qrtr, pd-mapper, rmtfs (+ the
-      persist/rmtfs modem partitions via the setup-modem-symlinks logic), then
+      them. The 5G modem (QMI) needs the same stack, so do it once here.
+      Upstream sources to Buildroot-package (Bjorn Andersson's linux-msm
+      userspace — NOT anything from Particle's repos, which only apt-install
+      the prebuilt Debian versions):
+        - qrtr       github.com/andersson/qrtr        (provides qrtr-ns)
+        - rmtfs      github.com/andersson/rmtfs       (needs the rmtfs_mem
+                     reserved region + the persist/modemst/fsc/fsg partitions;
+                     mirror stock's setup-modem-symlinks.sh)
+        - pd-mapper  github.com/andersson/pd-mapper   (needs qrtr)
+        - tqftpserv  github.com/andersson/tqftpserv   (modem file service)
+      Check Buildroot first — some of these already have packages. Then
       re-harvest the remoteproc/modem firmware (currently gitignored — see
       support/firmware/harvest.sh). `TachyonHello.Power` (in the app) is
       already written and correct; it returns data once this backend is up.
+      (Assessed 2026-09-07: particle-iot/tachyon-ubuntu-24.04 and
+      particle-iot/tachyon-tools give no reusable code here — the former is a
+      livecd-rootfs recipe that apt-installs these daemons, the latter is one
+      bundle-partition-filter script we've already superseded.)
 - [ ] Add a custom Buildroot package for the ath11k firmware — harvest
       from stock `/lib/firmware/ath11k/WCN6750` (zstd-compressed); no
       Buildroot symbol exists. Bring up Wi-Fi via vintage_net
