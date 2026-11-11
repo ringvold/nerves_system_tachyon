@@ -60,7 +60,7 @@ defmodule Mix.Tasks.Tachyon.Bundle do
       """)
     end
 
-    out = Path.expand(opts[:out] || (Path.rootname(fw) <> "-bundle"))
+    out = Path.expand(opts[:out] || Path.rootname(fw) <> "-bundle")
 
     Mix.shell().info("Building EDL bundle from #{Path.basename(fw)} ...")
     sh!("sh", [script, fw, stock, out])
@@ -74,7 +74,10 @@ defmodule Mix.Tasks.Tachyon.Bundle do
       Mix.shell().info("""
 
       Bundle ready: #{zip}
-      Flash it with the board in EDL:  particle flash --tachyon #{zip}
+      Flash it with the board in EDL:
+
+      particle flash --tachyon #{zip}
+
       (or re-run with --flash)
       """)
     end
