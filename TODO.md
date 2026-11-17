@@ -257,8 +257,19 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       D-Bus system bus. Built without udev, ModemManager has to be told
       about `rmnet_ipa0` and, within ~2.5 s of creating it during the
       connect, about the `qmapmux*` link (`mmcli --report-kernel-event`);
-      the IP settings from the bearer are applied with `ip`. The example
-      app does this in `TachyonHello.Cellular`.
+      the IP settings from the bearer are applied with `ip`. Done by hand
+      from IEx; see the next item for the automated version.
+- [ ] Automatic connect is NOT reliable yet (`TachyonHello.Cellular`,
+      opt-in via `connect: true`). Driven from the app at boot,
+      ModemManager exits with SIGSEGV (status 139) at "simple connect state
+      (8/10): bearer" on the first attempt; the sessions after a crash show
+      tx but zero rx packets on rmnet_ipa0, and repeated attempts end in
+      ActivationRejected. The one fully working run was manual: connect
+      after the modem had been registered for a while, link reported by a
+      watcher, no crash. To do: get a backtrace/debug log of the crash
+      (ModemManager --debug), check whether it is the early link report or
+      connecting while still enabling/registering, and try waiting for
+      `registered` before the first connect.
 - [ ] Cellular follow-ups: expose the connection through VintageNet instead
       of raw `ip` (routing/DNS, connectivity checks), IPv6, and longer term
       a QRTR transport for the Elixir `qmi` library so vintage_net_qmi can
