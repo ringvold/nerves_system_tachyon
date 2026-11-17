@@ -14,7 +14,7 @@ BR2_TOOLCHAIN_EXTERNAL_OPENMP=y
 BR2_TAR_OPTIONS="--no-same-owner"
 BR2_BACKUP_SITE="https://dl.nerves-project.org"
 BR2_ENABLE_DEBUG=y
-BR2_GLOBAL_PATCH_DIR="${BR2_EXTERNAL_NERVES_PATH}/patches"
+BR2_GLOBAL_PATCH_DIR="${BR2_EXTERNAL_NERVES_PATH}/patches ${NERVES_DEFCONFIG_DIR}/patches"
 BR2_REPRODUCIBLE=y
 BR2_ROOTFS_SKELETON_CUSTOM=y
 BR2_ROOTFS_SKELETON_CUSTOM_PATH="${BR2_EXTERNAL_NERVES_PATH}/board/nerves-common/skeleton"
@@ -88,6 +88,8 @@ BR2_PACKAGE_LIBQMI=y
 # ModemManager (qcom-soc plugin: QMI over QRTR + the IPA data path) sets up
 # the cellular data call. It needs the D-Bus system bus; without udev it is
 # told about the network device with "mmcli --report-kernel-event".
+# patches/modem-manager carries a use-after-free fix from upstream main;
+# without it ModemManager 1.24.2 crashes while connecting over an rmnet link.
 BR2_PACKAGE_MODEM_MANAGER=y
 BR2_PACKAGE_MODEM_MANAGER_LIBQMI=y
 BR2_PACKAGE_MODEM_MANAGER_LIBQRTR=y
