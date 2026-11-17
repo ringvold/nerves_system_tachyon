@@ -85,6 +85,12 @@ BR2_PACKAGE_PD_MAPPER=y
 BR2_PACKAGE_TQFTPSERV=y
 BR2_PACKAGE_LIBQRTR_GLIB=y
 BR2_PACKAGE_LIBQMI=y
+# ModemManager (qcom-soc plugin: QMI over QRTR + the IPA data path) sets up
+# the cellular data call. It needs the D-Bus system bus; without udev it is
+# told about the network device with "mmcli --report-kernel-event".
+BR2_PACKAGE_MODEM_MANAGER=y
+BR2_PACKAGE_MODEM_MANAGER_LIBQMI=y
+BR2_PACKAGE_MODEM_MANAGER_LIBQRTR=y
 BR2_PACKAGE_HOST_KMOD_XZ=y
 # U-Boot from Particle's fork (2025.04 base, "tachyon" branch), pinned by
 # commit. The Nerves patch dir adds the env-in-SCSI backport; the fragment

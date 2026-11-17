@@ -251,12 +251,18 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
 - [x] Battery data: with pd-mapper running,
       `/sys/class/power_supply/qcom-battmgr-bat/{capacity,status}` answer
       (100 / Full, verified 2026-11-17) instead of `EAGAIN`.
-- [ ] Cellular data call: QMI over QRTR works for control, the data path
-      (qcom_ipa -> rmnet_ipa0, QMI DPM open port + WDA data format + rmnet
-      mux link + WDS start network) is not set up yet. Options: ModemManager
-      with the qcom-soc plugin (what stock uses), or do it by hand with
-      qmicli. The Elixir `qmi`/vintage_net_qmi libraries only speak to
-      /dev/cdc-wdm* and have no QRTR transport.
+- [x] **Cellular data call (2026-11-17):** ModemManager (qcom-soc plugin)
+      connects the bearer over QMI/QRTR and the IPA data path; ping over
+      `qmapmux1.0` works on LTE/5G NR with APN `ksx.global.data`. Needs the
+      D-Bus system bus. Built without udev, ModemManager has to be told
+      about `rmnet_ipa0` and, within ~2.5 s of creating it during the
+      connect, about the `qmapmux*` link (`mmcli --report-kernel-event`);
+      the IP settings from the bearer are applied with `ip`. The example
+      app does this in `TachyonHello.Cellular`.
+- [ ] Cellular follow-ups: expose the connection through VintageNet instead
+      of raw `ip` (routing/DNS, connectivity checks), IPv6, and longer term
+      a QRTR transport for the Elixir `qmi` library so vintage_net_qmi can
+      replace ModemManager + D-Bus.
 - [ ] ath11k enables 802.11 power save by default, which makes the board
       slow or unreachable for incoming traffic. The example app turns it off
       (`TachyonHello.WiFiPowerSave`); consider a system-level default.
