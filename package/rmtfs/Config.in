@@ -1,0 +1,11 @@
+config BR2_PACKAGE_RMTFS
+	bool "rmtfs"
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	select BR2_PACKAGE_QRTR
+	help
+	  Qualcomm Remote Filesystem Service. Serves the modem's EFS
+	  (modemst1/modemst2/fsg/fsc) over QMI through the rmtfs_mem
+	  shared memory region. The modem does not finish booting
+	  without it.
+
+	  https://github.com/linux-msm/rmtfs

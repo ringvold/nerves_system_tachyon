@@ -1,0 +1,12 @@
+config BR2_PACKAGE_PD_MAPPER
+	bool "pd-mapper"
+	select BR2_PACKAGE_QRTR
+	select BR2_PACKAGE_XZ
+	help
+	  Qualcomm Protection Domain mapper. Answers the remote
+	  processors' service-registry lookups from the *.jsn files
+	  that sit next to their firmware. Needed on kernels older
+	  than v6.11 (which gained an in-kernel pd-mapper) for the
+	  ADSP battery/USB-C services and for the modem.
+
+	  https://github.com/linux-msm/pd-mapper

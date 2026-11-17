@@ -218,38 +218,49 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
 
 ## Phase 3 — Peripherals (gated on Phase 2)
 
-- [ ] **Qualcomm IPC stack: qrtr + pd-mapper + rmtfs (blocks battery AND
-      modem).** Battery/charger data comes from a service on the ADSP reached
-      over `pmic_glink`; on Nerves the ADSP/CDSP boot fine but the battery
-      service never answers — `/sys/class/power_supply/qcom-battmgr-bat/{capacity,
-      status}` return `EAGAIN` (verified 2026-09-06 on gravity-ostrich), and
-      `pmic_glink` also logs "Failed to create device link" for the USB-C PD
-      side. Stock brings the ADSP's protection-domain services up with the
-      `qrtr-ns`, `pd-mapper` and `rmtfs` daemons (systemd); Nerves runs none of
-      them. The 5G modem (QMI) needs the same stack, so do it once here.
-      Upstream sources to Buildroot-package (Bjorn Andersson's linux-msm
-      userspace — NOT anything from Particle's repos, which only apt-install
-      the prebuilt Debian versions):
-        - qrtr       github.com/andersson/qrtr        (provides qrtr-ns)
-        - rmtfs      github.com/andersson/rmtfs       (needs the rmtfs_mem
-                     reserved region + the persist/modemst/fsc/fsg partitions;
-                     mirror stock's setup-modem-symlinks.sh)
-        - pd-mapper  github.com/andersson/pd-mapper   (needs qrtr)
-        - tqftpserv  github.com/andersson/tqftpserv   (modem file service)
-      Check Buildroot first — some of these already have packages. Then
-      re-harvest the remoteproc/modem firmware (currently gitignored — see
-      support/firmware/harvest.sh). `TachyonHello.Power` (in the app) is
-      already written and correct; it returns data once this backend is up.
-      (Assessed 2026-09-07: particle-iot/tachyon-ubuntu-24.04 and
-      particle-iot/tachyon-tools give no reusable code here — the former is a
-      livecd-rootfs recipe that apt-installs these daemons, the latter is one
-      bundle-partition-filter script we've already superseded.)
+- [x] **Qualcomm IPC stack: rmtfs + pd-mapper + tqftpserv (modem up,
+      2026-11-17).** Packaged in `package/` (qrtr v1.2, rmtfs v1.3 with a
+      patch dropping libudev, pd-mapper v1.1, tqftpserv v1.3) plus libqmi
+      for `qmicli -d qrtr://0`. qrtr-ns is not needed (in-kernel since
+      v5.7). Verified on hardware: with the three daemons running the modem
+      goes `online` and registers on LTE through the eSIM. What it takes,
+      mirroring stock's setup-modem-symlinks.sh + units:
+        - a directory with `modemst1 modemst2 fsg fsc` symlinks to the block
+          devices (no udev, so no /dev/disk/by-partlabel; labels come from
+          /sys/class/block/*/uevent), then `rmtfs -P -o <dir> -s`. `-s`
+          starts the modem remoteproc (the kernel does not auto-boot it) and
+          stops it again on exit.
+        - `tqftpserv` (replaces stock's proprietary qcom-rfs-server): serves
+          MCFG from /vendor/modem and needs a writable /var/lib/tqftpserv
+          (a link to /root/tqftpserv in the overlay). Without the writable
+          dir the modem boots but parks in operating mode `offline`.
+        - `pd-mapper`.
+      Start the daemons BEFORE the modem: an rmtfs that cannot open the EFS
+      links sends the modem into a crash loop. The example app does all of
+      this in `TachyonHello.Modem`.
+- [ ] rmtfs runs read-only (`-r`) for now, so the modem's EFS writes stay
+      in RAM. Stock runs it writable against modemst1/2 on LUN 5; switch
+      once that is a deliberate choice (recovery: `particle tachyon
+      restore` from the manufacturing backup).
+- [ ] Reboot hangs if the modem is left running without rmtfs (seen when the
+      daemons were killed abruptly: no "reboot: Restarting system", needs a
+      hard power cycle). A supervised shutdown stops the modem first (takes
+      about 8.5 s, close to erlinit's 10 s graceful timeout) and reboots
+      fine. Consider raising --graceful-shutdown-timeout, and fix the
+      missing hardware watchdog (nerves_heart: no /dev/watchdog0).
+- [ ] Battery data: pd-mapper is now running; re-check
+      `/sys/class/power_supply/qcom-battmgr-bat/*` and `TachyonHello.Power`.
+- [ ] Cellular data call: QMI over QRTR works for control, the data path
+      (qcom_ipa -> rmnet_ipa0, QMI DPM open port + WDA data format + rmnet
+      mux link + WDS start network) is not set up yet. Options: ModemManager
+      with the qcom-soc plugin (what stock uses), or do it by hand with
+      qmicli. The Elixir `qmi`/vintage_net_qmi libraries only speak to
+      /dev/cdc-wdm* and have no QRTR transport.
+- [ ] ath11k enables 802.11 power save by default, which makes the board
+      slow or unreachable for incoming traffic. The example app turns it off
+      (`TachyonHello.WiFiPowerSave`); consider a system-level default.
 - [ ] Add a custom Buildroot package for the ath11k firmware — harvest
       from stock `/lib/firmware/ath11k/WCN6750` (zstd-compressed); no
       Buildroot symbol exists. Bring up Wi-Fi via vintage_net
-- [ ] 5G modem: NOTE — modem is RF-locked in the 24.04 beta and still leans
-      on 20.04 components upstream. Re-evaluate vintage_net_qmi when Particle
-      unlocks it (mind NA vs RoW firmware; this unit is RoW). Needs the
-      qrtr/pd-mapper/rmtfs stack above first.
 - [ ] Test GPIO/I2C/SPI on the 40-pin header with circuits_* (check TXS0108E
       level-shifter behavior)

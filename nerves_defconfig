@@ -74,6 +74,17 @@ BR2_PACKAGE_WPA_SUPPLICANT_CTRL_IFACE=y
 BR2_PACKAGE_WPA_SUPPLICANT_CLI=y
 # iw for Wi-Fi bring-up and debugging (channel/regulatory/scan visibility)
 BR2_PACKAGE_IW=y
+# Qualcomm remote-processor userspace (package/): rmtfs serves the modem's
+# EFS partitions, pd-mapper answers the ADSP/modem service-registry lookups
+# (battery, USB-C, modem) and tqftpserv hands the modem its MCFG files.
+# qrtr brings libqrtr and qrtr-lookup. libqmi (qmicli, QMI over QRTR via
+# libqrtr-glib) is the command-line tool for talking to the modem.
+BR2_PACKAGE_QRTR=y
+BR2_PACKAGE_RMTFS=y
+BR2_PACKAGE_PD_MAPPER=y
+BR2_PACKAGE_TQFTPSERV=y
+BR2_PACKAGE_LIBQRTR_GLIB=y
+BR2_PACKAGE_LIBQMI=y
 BR2_PACKAGE_HOST_KMOD_XZ=y
 # U-Boot from Particle's fork (2025.04 base, "tachyon" branch), pinned by
 # commit. The Nerves patch dir adds the env-in-SCSI backport; the fragment

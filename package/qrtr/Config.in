@@ -1,0 +1,9 @@
+config BR2_PACKAGE_QRTR
+	bool "qrtr"
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	help
+	  Userspace library (libqrtr) and tools (qrtr-lookup, qrtr-cfg)
+	  for Qualcomm IPC Router sockets (AF_QIPCRTR), the transport
+	  for QMI services on Qualcomm remote processors.
+
+	  https://github.com/linux-msm/qrtr
