@@ -248,8 +248,9 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       about 8.5 s, close to erlinit's 10 s graceful timeout) and reboots
       fine. Consider raising --graceful-shutdown-timeout, and fix the
       missing hardware watchdog (nerves_heart: no /dev/watchdog0).
-- [ ] Battery data: pd-mapper is now running; re-check
-      `/sys/class/power_supply/qcom-battmgr-bat/*` and `TachyonHello.Power`.
+- [x] Battery data: with pd-mapper running,
+      `/sys/class/power_supply/qcom-battmgr-bat/{capacity,status}` answer
+      (100 / Full, verified 2026-11-17) instead of `EAGAIN`.
 - [ ] Cellular data call: QMI over QRTR works for control, the data path
       (qcom_ipa -> rmnet_ipa0, QMI DPM open port + WDA data format + rmnet
       mux link + WDS start network) is not set up yet. Options: ModemManager
