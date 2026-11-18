@@ -290,10 +290,17 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       from the eSIM profile). `ksx.global.data` (the stock NetworkManager
       profile) worked on 2026-11-17 but was answered with "activation
       rejected" on 2026-11-18, also after hours of rest; not understood.
-- [ ] Cellular follow-ups: IPv6, a proper VintageNet technology instead of
-      calling RouteManager/NameResolver from the app, and longer term a
-      QRTR transport for the Elixir `qmi` library so vintage_net_qmi can
-      replace ModemManager + D-Bus.
+- [x] VintageNet technology (2026-11-18): the example app's
+      `TachyonHello.VintageNetCellular` is configured on `rmnet_ipa0`
+      (`VintageNet.configure("rmnet_ipa0", %{type: ...})`). It runs the
+      connect logic as a VintageNet child; traffic uses the dynamic
+      `qmapmux*` link and its connection status is reported for
+      `rmnet_ipa0` too. Verified: connects 17 s after boot, deconfigure
+      disconnects the bearer and removes the route, configure reconnects.
+- [ ] Cellular follow-ups: IPv6, move the modem/cellular modules out of the
+      example app into a library, and longer term a QRTR transport for the
+      Elixir `qmi` library so vintage_net_qmi can replace ModemManager +
+      D-Bus.
 - [ ] ath11k enables 802.11 power save by default, which makes the board
       slow or unreachable for incoming traffic. The example app turns it off
       (`TachyonHello.WiFiPowerSave`); consider a system-level default.
