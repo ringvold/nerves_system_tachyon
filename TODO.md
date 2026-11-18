@@ -238,10 +238,16 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       Start the daemons BEFORE the modem: an rmtfs that cannot open the EFS
       links sends the modem into a crash loop. The example app does all of
       this in `TachyonHello.Modem`.
-- [ ] rmtfs runs read-only (`-r`) for now, so the modem's EFS writes stay
-      in RAM. Stock runs it writable against modemst1/2 on LUN 5; switch
-      once that is a deliberate choice (recovery: `particle tachyon
-      restore` from the manufacturing backup).
+- [ ] rmtfs runs read-only (`-r`), so the modem's EFS writes stay in RAM.
+      Stock runs it writable against modemst1/2 on LUN 5. Measured
+      2026-11-18: read-only costs nothing visible at boot (modem up at 6 s,
+      data connected 36 s after boot), so there is no reason yet to take the
+      risk of writing LUN 5. If it is ever switched: backups are
+      `particle tachyon restore` from the manufacturing backup, plus raw
+      copies of fsc/fsg/modemst1/modemst2 taken 2026-11-18.
+- [x] A/B revert verified on hardware (2026-11-18): with
+      nerves_fw_validated=0 on a booted slot, U-Boot prints "Reverting to
+      partition A", saves the environment and boots the other slot.
 - [x] Watchdog (2026-11-18): there is no hardware watchdog for Linux. The
       APSS watchdog node is "reserved" (owned by the Gunyah hypervisor), so
       QCOM_WDT never binds. The kernel now builds in the software watchdog
