@@ -51,6 +51,16 @@ CONFIG_NLS_ISO8859_1=y
 # Hardware watchdog for Erlang heart
 CONFIG_WATCHDOG=y
 CONFIG_QCOM_WDT=y
+# The APSS watchdog (watchdog@17c10000) is "reserved" in the devicetree: the
+# Gunyah hypervisor owns it, so QCOM_WDT never binds and there is no hardware
+# watchdog device. Build the software watchdog in instead, so nerves_heart
+# gets a /dev/watchdog0. It covers a hung or dead Erlang VM, and with
+# NOWAYOUT it keeps running through shutdown: if the kernel hangs while
+# rebooting (seen when the modem is left running without rmtfs), it forces
+# an emergency restart. It cannot catch a kernel that hangs with interrupts
+# off.
+CONFIG_SOFT_WATCHDOG=y
+CONFIG_WATCHDOG_NOWAYOUT=y
 
 #
 # Ubuntu's sauce bundles pcs-xpcs-qcom.o into the pcs_xpcs module

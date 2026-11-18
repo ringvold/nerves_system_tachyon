@@ -242,12 +242,22 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       in RAM. Stock runs it writable against modemst1/2 on LUN 5; switch
       once that is a deliberate choice (recovery: `particle tachyon
       restore` from the manufacturing backup).
-- [ ] Reboot hangs if the modem is left running without rmtfs (seen when the
-      daemons were killed abruptly: no "reboot: Restarting system", needs a
-      hard power cycle). A supervised shutdown stops the modem first (takes
-      about 8.5 s, close to erlinit's 10 s graceful timeout) and reboots
-      fine. Consider raising --graceful-shutdown-timeout, and fix the
-      missing hardware watchdog (nerves_heart: no /dev/watchdog0).
+- [x] Watchdog (2026-11-18): there is no hardware watchdog for Linux. The
+      APSS watchdog node is "reserved" (owned by the Gunyah hypervisor), so
+      QCOM_WDT never binds. The kernel now builds in the software watchdog
+      with NOWAYOUT; nerves_heart feeds /dev/watchdog0 (60 s). Verified:
+      with the heart process frozen and the modem online, the board
+      restarted by itself after about 65 s.
+- [ ] Reboot hang: seen once (2026-11-17) after the modem daemons were
+      started by hand from IEx and a reboot followed with the modem online:
+      no "reboot: Restarting system", hard power cycle needed. Not
+      reproduced since: supervised shutdown (modem stop takes about 8.5 s,
+      close to erlinit's 10 s graceful timeout) and a SIGKILLed Erlang VM
+      both reboot cleanly. The software watchdog should now break such a
+      hang, but that exact case is untested.
+- [ ] A real hardware watchdog needs the Gunyah watchdog driver from newer
+      upstream kernels backported to this 6.8 tree; the software watchdog
+      cannot catch a kernel that hangs with interrupts off.
 - [x] Battery data: with pd-mapper running,
       `/sys/class/power_supply/qcom-battmgr-bat/{capacity,status}` answer
       (100 / Full, verified 2026-11-17) instead of `EAGAIN`.
