@@ -297,15 +297,41 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       `qmapmux*` link and its connection status is reported for
       `rmnet_ipa0` too. Verified: connects 17 s after boot, deconfigure
       disconnects the bearer and removes the route, configure reconnects.
-- [ ] Cellular follow-ups: IPv6, move the modem/cellular modules out of the
-      example app into a library, and longer term a QRTR transport for the
-      Elixir `qmi` library so vintage_net_qmi can replace ModemManager +
-      D-Bus.
+- [ ] **Replace ModemManager + D-Bus with a native Elixir stack.** The
+      Elixir `qmi` library (nerves-networking/qmi) and `vintage_net_qmi`
+      already encode the QMI messages (NAS, WDS, UIM, DMS) but only talk to
+      a USB modem's `/dev/cdc-wdm*`. For this SoC-integrated modem they
+      need:
+        - a QRTR transport: QMI over `AF_QIPCRTR` sockets (no QMUX header,
+          service lookup per node/port). Erlang has no support for that
+          socket family, so a small C port or NIF;
+        - the two services USB modems do not use: DPM (open the IPA data
+          port) and WDA with endpoint info;
+        - creating the rmnet link over netlink (mux id), which ModemManager
+          does today.
+      ModemManager's debug log (`mmcli --set-logging=DEBUG`) shows the exact
+      message sequence to reproduce. Payoff: no D-Bus, no ModemManager, no
+      `--report-kernel-event` workaround, no carried ModemManager patch, and
+      something that can go upstream to nerves-networking.
+- [ ] Move the modem and cellular modules (`TachyonHello.Modem`,
+      `Cellular`, `VintageNetCellular`) out of the example app into a
+      library other Tachyon apps can depend on.
+- [ ] Cellular status in the app: operator, signal strength and access
+      technology (from `mmcli`/QMI), and drive the status LED with it (the
+      SysCon `:cellular` pattern exists).
+- [ ] IPv6 over cellular (only IPv4 is requested today).
+- [ ] GNSS: the modem has a positioning receiver (antennas are on hand).
+      Try ModemManager's location interface first; stock uses a separate
+      Particle daemon.
+- [ ] SMS through ModemManager.
+- [ ] Physical SIM (slot 2): switching slots is untested.
 - [ ] ath11k enables 802.11 power save by default, which makes the board
       slow or unreachable for incoming traffic. The example app turns it off
       (`TachyonHello.WiFiPowerSave`); consider a system-level default.
-- [ ] Add a custom Buildroot package for the ath11k firmware — harvest
-      from stock `/lib/firmware/ath11k/WCN6750` (zstd-compressed); no
-      Buildroot symbol exists. Bring up Wi-Fi via vintage_net
+- [ ] Follow a newer stock base: Particle is at 1.2.30 (newer modem
+      firmware, kernel particle11); this system is pinned to 1.2.24.
+- [ ] Upstream what we carry: the ModemManager use-after-free fix
+      (Buildroot, until its ModemManager version has it) and the
+      `ENV_IS_IN_SCSI` backport (Particle's U-Boot fork).
 - [ ] Test GPIO/I2C/SPI on the 40-pin header with circuits_* (check TXS0108E
       level-shifter behavior)
