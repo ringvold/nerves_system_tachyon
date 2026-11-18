@@ -253,7 +253,7 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       (100 / Full, verified 2026-11-17) instead of `EAGAIN`.
 - [x] **Cellular data call (2026-11-17):** ModemManager (qcom-soc plugin)
       connects the bearer over QMI/QRTR and the IPA data path; ping over
-      `qmapmux1.0` works on LTE/5G NR with APN `ksx.global.data`. Needs the
+      a `qmapmux*` rmnet link works on LTE/5G NR. Needs the
       D-Bus system bus. Built without udev, ModemManager has to be told
       about `rmnet_ipa0` and, within ~2.5 s of creating it during the
       connect, about the `qmapmux*` link (`mmcli --report-kernel-event`);
@@ -265,9 +265,18 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       SIGSEGV when bringing rmnet_ipa0 up during the connect, and the
       sessions after a crash carry no downlink traffic. Drop the patch when
       Buildroot moves to a release that has the fix.
-- [ ] Cellular follow-ups: expose the connection through VintageNet instead
-      of raw `ip` (routing/DNS, connectivity checks), IPv6, and longer term
-      a QRTR transport for the Elixir `qmi` library so vintage_net_qmi can
+- [x] Cellular through VintageNet (2026-11-18): the example app gives the
+      bearer's route and DNS to `VintageNet.RouteManager`/`NameResolver` and
+      runs an internet checker on the link. Verified failover: with wlan0
+      deconfigured, HTTP and DNS keep working over the cellular link, and
+      move back when Wi-Fi returns.
+- [ ] APN: use the modem's own attach profile (seen: `kddi.m2m.drei.at`,
+      from the eSIM profile). `ksx.global.data` (the stock NetworkManager
+      profile) worked on 2026-11-17 but was answered with "activation
+      rejected" on 2026-11-18, also after hours of rest; not understood.
+- [ ] Cellular follow-ups: IPv6, a proper VintageNet technology instead of
+      calling RouteManager/NameResolver from the app, and longer term a
+      QRTR transport for the Elixir `qmi` library so vintage_net_qmi can
       replace ModemManager + D-Bus.
 - [ ] ath11k enables 802.11 power save by default, which makes the board
       slow or unreachable for incoming traffic. The example app turns it off
