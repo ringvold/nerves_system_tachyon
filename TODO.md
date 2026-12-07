@@ -311,9 +311,14 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       (that is QMAPv2; QMAPv5 is 9) in WirelessDataAdmin, and the WDS packet
       status indication parser raises on unknown technology names (seen:
       0x8881). Offer the QRTR transport and the DPM/bind-mux requests.
-- [ ] Move the modem and cellular modules (`TachyonHello.Modem`,
-      `Cellular`, `VintageNetCellular`) out of the example app into a
-      library other Tachyon apps can depend on.
+- [x] Modem and cellular code moved into a library (2026-12-08):
+      `tachyon_cellular` (sibling directory, no remote yet), namespace
+      `TachyonCellular`. Apps add `{TachyonCellular.Modem, []}` to their
+      supervision tree and configure `{"rmnet_ipa0", %{type:
+      TachyonCellular}}`. The module names in the notes above
+      (`TachyonHello.QRTR`, `.QMI`, `.Rmnet`, `.Cellular`, ...) are now
+      `TachyonCellular.QRTR`, `.QMI`, `.Rmnet`, `.Connection`. The example
+      app builds against it; that firmware is NOT yet run on hardware.
 - [ ] Cellular status in the app: operator, signal strength and access
       technology (from `mmcli`/QMI), and drive the status LED with it (the
       SysCon `:cellular` pattern exists).
