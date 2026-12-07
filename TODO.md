@@ -267,20 +267,11 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
 - [x] Battery data: with pd-mapper running,
       `/sys/class/power_supply/qcom-battmgr-bat/{capacity,status}` answer
       (100 / Full, verified 2026-11-17) instead of `EAGAIN`.
-- [x] **Cellular data call (2026-11-17):** ModemManager (qcom-soc plugin)
-      connects the bearer over QMI/QRTR and the IPA data path; ping over
-      a `qmapmux*` rmnet link works on LTE/5G NR. Needs the
-      D-Bus system bus. Built without udev, ModemManager has to be told
-      about `rmnet_ipa0` and, within ~2.5 s of creating it during the
-      connect, about the `qmapmux*` link (`mmcli --report-kernel-event`);
-      the IP settings from the bearer are applied with `ip`. The example
-      app does this in `TachyonHello.Cellular` and connects at boot
-      (verified: first attempt, HTTP over the link in both directions).
-      ModemManager 1.24.2 needs patches/modem-manager/0001 (use-after-free
-      in mm-netlink.c, fixed on upstream main): without it it crashes with
-      SIGSEGV when bringing rmnet_ipa0 up during the connect, and the
-      sessions after a crash carry no downlink traffic. Drop the patch when
-      Buildroot moves to a release that has the fix.
+- [x] Cellular data call, first version (2026-11-17): done with
+      ModemManager's qcom-soc plugin over D-Bus, which needed
+      `--report-kernel-event` calls (no udev) and a use-after-free patch.
+      Superseded by the native stack below; kept here because
+      ModemManager's source was the reference for the message sequence.
 - [x] Cellular through VintageNet (2026-11-18): the example app gives the
       bearer's route and DNS to `VintageNet.RouteManager`/`NameResolver` and
       runs an internet checker on the link. Verified failover: with wlan0
@@ -297,29 +288,29 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       `qmapmux*` link and its connection status is reported for
       `rmnet_ipa0` too. Verified: connects 17 s after boot, deconfigure
       disconnects the bearer and removes the route, configure reconnects.
-- [ ] **Replace ModemManager + D-Bus with a native Elixir stack.** The
-      Elixir `qmi` library (nerves-networking/qmi) and `vintage_net_qmi`
-      already encode the QMI messages (NAS, WDS, UIM, DMS) but only talk to
-      a USB modem's `/dev/cdc-wdm*`. For this SoC-integrated modem they
-      need:
-        - a QRTR transport: QMI over `AF_QIPCRTR` sockets (no QMUX header,
-          service lookup per node/port). Erlang has no support for that
-          socket family, so a small C port or NIF;
-        - the two services USB modems do not use: DPM (open the IPA data
-          port) and WDA with endpoint info;
-        - creating the rmnet link over netlink (mux id), which ModemManager
-          does today.
-      Progress: the example app has `TachyonHello.QRTR` (AF_QIPCRTR through
-      Erlang's `:socket` with the raw family number, so no C is needed, plus
-      the name-service lookup) and `TachyonHello.QMI` (sends the `qmi`
-      codecs' requests over it). Framing is unit tested on the host; NOT
-      yet run on hardware. Next, on the board: `TachyonHello.QMI.start_link([])`,
-      check `services/0` and a few read-only calls (operating mode, signal,
-      serving system); then the data path (DPM, WDA, rmnet link, WDS).
-      ModemManager's debug log (`mmcli --set-logging=DEBUG`) shows the exact
-      message sequence to reproduce. Payoff: no D-Bus, no ModemManager, no
-      `--report-kernel-event` workaround, no carried ModemManager patch, and
-      something that can go upstream to nerves-networking.
+- [x] **ModemManager + D-Bus replaced by a native Elixir stack
+      (2026-12-07).** The example app talks QMI to the modem itself and the
+      system no longer builds ModemManager or D-Bus (libqmi stays for
+      `qmicli` debugging). Pieces, all in the app:
+        - `TachyonHello.QRTR`: AF_QIPCRTR through Erlang's `:socket` with the
+          raw family number (42), plus the name-service lookup. No C.
+        - `TachyonHello.QMI`: sends the `qmi` library's codec requests over
+          it (no QMUX header, no control service, no client IDs).
+        - `TachyonHello.QMI.DataPort`: the requests the library lacks (DPM
+          open port, WDS bind mux data port, packet service status) and a
+          WDA set-data-format with the right QMAPv5 value.
+        - `TachyonHello.Rmnet`: creates the rmnet link with an rtnetlink
+          message through `:socket` (busybox `ip` has no rmnet type).
+      Connect sequence: DPM open port (IPA endpoint IDs from sysfs, swapped)
+      -> WDA raw IP + QMAPv5 -> rmnet link `wwan0`, mux ID 1 -> WDS bind mux
+      -> start network -> current settings. Verified on hardware: connected
+      11 s after boot with no ModemManager, HTTP and DNS over `wwan0`,
+      failover from Wi-Fi. The modem keeps the connection only while the
+      QMI client's socket exists.
+- [ ] Report upstream to nerves-networking/qmi: `:qmap_v5` is encoded as 6
+      (that is QMAPv2; QMAPv5 is 9) in WirelessDataAdmin, and the WDS packet
+      status indication parser raises on unknown technology names (seen:
+      0x8881). Offer the QRTR transport and the DPM/bind-mux requests.
 - [ ] Move the modem and cellular modules (`TachyonHello.Modem`,
       `Cellular`, `VintageNetCellular`) out of the example app into a
       library other Tachyon apps can depend on.
@@ -328,17 +319,16 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       SysCon `:cellular` pattern exists).
 - [ ] IPv6 over cellular (only IPv4 is requested today).
 - [ ] GNSS: the modem has a positioning receiver (antennas are on hand).
-      Try ModemManager's location interface first; stock uses a separate
-      Particle daemon.
-- [ ] SMS through ModemManager.
+      The modem offers the QMI location service (LOC, 0x10) over QRTR; stock
+      uses a separate Particle daemon.
+- [ ] SMS over the QMI messaging service (WMS, 0x05).
 - [ ] Physical SIM (slot 2): switching slots is untested.
 - [ ] ath11k enables 802.11 power save by default, which makes the board
       slow or unreachable for incoming traffic. The example app turns it off
       (`TachyonHello.WiFiPowerSave`); consider a system-level default.
 - [ ] Follow a newer stock base: Particle is at 1.2.30 (newer modem
       firmware, kernel particle11); this system is pinned to 1.2.24.
-- [ ] Upstream what we carry: the ModemManager use-after-free fix
-      (Buildroot, until its ModemManager version has it) and the
-      `ENV_IS_IN_SCSI` backport (Particle's U-Boot fork).
+- [ ] Upstream what we carry: the `ENV_IS_IN_SCSI` backport (Particle's
+      U-Boot fork).
 - [ ] Test GPIO/I2C/SPI on the 40-pin header with circuits_* (check TXS0108E
       level-shifter behavior)

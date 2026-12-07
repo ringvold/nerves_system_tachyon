@@ -19,7 +19,7 @@ flow and [project-brief.md](project-brief.md) for the plan.
 | GPIO, I2C, SPI | Yes - [Elixir Circuits](https://github.com/elixir-circuits) (40-pin header) |
 | WiFi           | Working — ath11k, WCN6855 / QCA6698AQ on PCIe          |
 | Bluetooth      | Firmware present (WCN6855); not yet exercised          |
-| 5G modem       | Works: data over LTE/5G NR via ModemManager (qcom-soc)   |
+| 5G modem       | Works: data over LTE/5G NR, QMI over QRTR from Elixir    |
 | Ethernet       | No built-in Ethernet (USB adapters possible)           |
 | HW watchdog    | Qualcomm driver built in; heartbeat not yet wired      |
 

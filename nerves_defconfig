@@ -14,7 +14,7 @@ BR2_TOOLCHAIN_EXTERNAL_OPENMP=y
 BR2_TAR_OPTIONS="--no-same-owner"
 BR2_BACKUP_SITE="https://dl.nerves-project.org"
 BR2_ENABLE_DEBUG=y
-BR2_GLOBAL_PATCH_DIR="${BR2_EXTERNAL_NERVES_PATH}/patches ${NERVES_DEFCONFIG_DIR}/patches"
+BR2_GLOBAL_PATCH_DIR="${BR2_EXTERNAL_NERVES_PATH}/patches"
 BR2_REPRODUCIBLE=y
 BR2_ROOTFS_SKELETON_CUSTOM=y
 BR2_ROOTFS_SKELETON_CUSTOM_PATH="${BR2_EXTERNAL_NERVES_PATH}/board/nerves-common/skeleton"
@@ -78,21 +78,14 @@ BR2_PACKAGE_IW=y
 # EFS partitions, pd-mapper answers the ADSP/modem service-registry lookups
 # (battery, USB-C, modem) and tqftpserv hands the modem its MCFG files.
 # qrtr brings libqrtr and qrtr-lookup. libqmi (qmicli, QMI over QRTR via
-# libqrtr-glib) is the command-line tool for talking to the modem.
+# libqrtr-glib) is a command-line tool for talking to the modem by hand; the
+# data connection itself is set up from Elixir, without ModemManager.
 BR2_PACKAGE_QRTR=y
 BR2_PACKAGE_RMTFS=y
 BR2_PACKAGE_PD_MAPPER=y
 BR2_PACKAGE_TQFTPSERV=y
 BR2_PACKAGE_LIBQRTR_GLIB=y
 BR2_PACKAGE_LIBQMI=y
-# ModemManager (qcom-soc plugin: QMI over QRTR + the IPA data path) sets up
-# the cellular data call. It needs the D-Bus system bus; without udev it is
-# told about the network device with "mmcli --report-kernel-event".
-# patches/modem-manager carries a use-after-free fix from upstream main;
-# without it ModemManager 1.24.2 crashes while connecting over an rmnet link.
-BR2_PACKAGE_MODEM_MANAGER=y
-BR2_PACKAGE_MODEM_MANAGER_LIBQMI=y
-BR2_PACKAGE_MODEM_MANAGER_LIBQRTR=y
 BR2_PACKAGE_HOST_KMOD_XZ=y
 # U-Boot from Particle's fork (2025.04 base, "tachyon" branch), pinned by
 # commit. The Nerves patch dir adds the env-in-SCSI backport; the fragment
