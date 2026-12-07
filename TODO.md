@@ -328,6 +328,17 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       The modem offers the QMI location service (LOC, 0x10) over QRTR; stock
       uses a separate Particle daemon.
 - [ ] SMS over the QMI messaging service (WMS, 0x05).
+- [x] eSIM management (2026-12-08): `lpac` (Buildroot package, with
+      libcurl) reaches the built-in Kigen eUICC through the modem with its
+      QMI-over-QRTR backend:
+      `LPAC_APDU=qmi_qrtr LPAC_HTTP=curl UIM_SLOT=1 lpac chip info` and
+      `lpac profile list` work. The eUICC supports additional profiles. As
+      shipped it holds three: a Kigen test profile (disabled), an
+      operational profile with provider "*" (disabled) and "3 AT" (enabled),
+      which is the one whose APN is `kddi.m2m.drei.at`. That the other
+      operational profile is disabled is the likely reason
+      `ksx.global.data` gets rejected. Downloading a new profile
+      (`lpac profile download -a <activation code>`) is not yet tried.
 - [ ] Physical SIM (slot 2): switching slots is untested.
 - [ ] ath11k enables 802.11 power save by default, which makes the board
       slow or unreachable for incoming traffic. The example app turns it off

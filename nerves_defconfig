@@ -86,6 +86,11 @@ BR2_PACKAGE_PD_MAPPER=y
 BR2_PACKAGE_TQFTPSERV=y
 BR2_PACKAGE_LIBQRTR_GLIB=y
 BR2_PACKAGE_LIBQMI=y
+# lpac manages the built-in eSIM (download, enable and delete profiles). It
+# reaches the eUICC through the modem with its QMI-over-QRTR backend and
+# fetches profiles from the operator's server with libcurl.
+BR2_PACKAGE_LIBCURL=y
+BR2_PACKAGE_LPAC=y
 BR2_PACKAGE_HOST_KMOD_XZ=y
 # U-Boot from Particle's fork (2025.04 base, "tachyon" branch), pinned by
 # commit. The Nerves patch dir adds the env-in-SCSI backport; the fragment
