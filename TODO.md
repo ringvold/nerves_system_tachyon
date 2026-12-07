@@ -309,6 +309,13 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
           port) and WDA with endpoint info;
         - creating the rmnet link over netlink (mux id), which ModemManager
           does today.
+      Progress: the example app has `TachyonHello.QRTR` (AF_QIPCRTR through
+      Erlang's `:socket` with the raw family number, so no C is needed, plus
+      the name-service lookup) and `TachyonHello.QMI` (sends the `qmi`
+      codecs' requests over it). Framing is unit tested on the host; NOT
+      yet run on hardware. Next, on the board: `TachyonHello.QMI.start_link([])`,
+      check `services/0` and a few read-only calls (operating mode, signal,
+      serving system); then the data path (DPM, WDA, rmnet link, WDS).
       ModemManager's debug log (`mmcli --set-logging=DEBUG`) shows the exact
       message sequence to reproduce. Payoff: no D-Bus, no ModemManager, no
       `--report-kernel-event` workaround, no carried ModemManager patch, and
