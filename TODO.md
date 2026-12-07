@@ -312,13 +312,14 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       status indication parser raises on unknown technology names (seen:
       0x8881). Offer the QRTR transport and the DPM/bind-mux requests.
 - [x] Modem and cellular code moved into a library (2026-12-08):
-      `tachyon_cellular` (sibling directory, no remote yet), namespace
+      `tachyon_cellular` (pushin.eu/ringvold/tachyon_cellular, Apache-2.0), namespace
       `TachyonCellular`. Apps add `{TachyonCellular.Modem, []}` to their
       supervision tree and configure `{"rmnet_ipa0", %{type:
       TachyonCellular}}`. The module names in the notes above
       (`TachyonHello.QRTR`, `.QMI`, `.Rmnet`, `.Cellular`, ...) are now
       `TachyonCellular.QRTR`, `.QMI`, `.Rmnet`, `.Connection`. The example
-      app builds against it; that firmware is NOT yet run on hardware.
+      app builds against it; verified on hardware (connected 10 s after
+      boot, traffic over `wwan0`).
 - [ ] Cellular status in the app: operator, signal strength and access
       technology (from `mmcli`/QMI), and drive the status LED with it (the
       SysCon `:cellular` pattern exists).
