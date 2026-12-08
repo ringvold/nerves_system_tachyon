@@ -368,6 +368,21 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
 - [ ] The local clone still has the tags inherited from nerves_system_rpi5
       (v0.0.1 ... v2.1.1). Only `v0.1.0` is ours and on the remote; delete
       the others locally or never push them.
+- [ ] Make `mix tachyon.bundle --flash` check the board before writing.
+      The bundle writes `uefi_a`/`uefi_b` at sector numbers taken from the
+      stock package, not from the board, so a board on another layout (a
+      20.04/1.1.x board above all) gets U-Boot written into the wrong
+      partitions. In EDL the GPT of each LUN can be read (the Particle CLI
+      does it for `tachyon backup`): read LUN 6 and LUN 0, compare the
+      position and size of `uefi_a`/`uefi_b` and of LUN 0 p1-p4 with what
+      the bundle expects, and refuse to flash on a mismatch. Until then the
+      rule is in HOWTO-build.md, "Before you flash a board".
+- [ ] Try the install on a board that is on a newer 1.2.x stock release
+      (1.2.30 is current) and record whether it works.
+- [ ] How the SysCon firmware gets updated on stock is not pinned down
+      (during `particle tachyon setup`, or on Ubuntu's first boot); it went
+      from 1.0.19 to 1.0.20 around the 24.04 install on the development
+      board.
 - [ ] Follow a newer stock base: Particle is at 1.2.30 (newer modem
       firmware, kernel particle11); this system is pinned to 1.2.24.
 - [ ] Upstream what we carry: the `ENV_IS_IN_SCSI` backport (Particle's
