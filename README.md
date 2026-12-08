@@ -131,7 +131,7 @@ git/path dependency:
 ```elixir
 {:nerves_system_tachyon,
  git: "https://git.pushin.eu/ringvold/nerves_system_tachyon.git",
- tag: "v0.1.0", runtime: false, targets: :tachyon}
+ tag: "v0.1.1", runtime: false, targets: :tachyon}
 ```
 
 With a tag, Nerves downloads the prebuilt system from the release, firmware

@@ -14,7 +14,7 @@ of running Buildroot:
 ```elixir
 {:nerves_system_tachyon,
  git: "https://git.pushin.eu/ringvold/nerves_system_tachyon.git",
- tag: "v0.1.0", runtime: false, targets: :tachyon}
+ tag: "v0.1.1", runtime: false, targets: :tachyon}
 ```
 
 To change the system, use a checkout and build it (about an hour the first
