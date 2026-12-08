@@ -16,11 +16,15 @@
 #     updates/qupv3fw.elf     GENI QUP firmware, built into the kernel
 #                             (CONFIG_EXTRA_FIRMWARE) and used by I2C
 #
-#   GITIGNORED (heavy, ~90 MB — remoteproc/GPU/video/modem, not used by
-#   Wi-Fi/BT/the app; re-harvested on demand):
-#     qcom/qcm6490/           ADSP/CDSP/GPU/Venus/QUP firmware
+#     tachyon/modem           link to the modem firmware on the board (/vendor)
+#
+#   NOT IN GIT (heavy, ~90 MB), written to <repo>/firmware_extra and copied
+#   into the image by post-build.sh when present. Cellular data needs the
+#   IPA firmware and battery data the ADSP firmware from this set:
+#     qcom/qcm6490/           ADSP/CDSP/IPA/GPU/Venus firmware
 #     updates/                ADSP/CDSP/IPA/camera/security images
-#     tachyon/                modem firmware (symlinks into /vendor)
+#   It lives outside rootfs_overlay so that having it does not change the
+#   Nerves artifact checksum of the system.
 #
 # Why the /vendor split matters: /vendor is the core_nhlos_a partition on
 # UFS LUN 6 (vfat: wlan/, btfw/, modem/), already on every board and mounted
@@ -35,12 +39,13 @@
 # Reads the ext4 image with debugfs (no mounting, no root) and the NON-HLOS
 # vfat image with mtools.
 #
-# Usage: harvest.sh [stock.zip | rootfs.ext4] [overlay-dir]
+# Usage: harvest.sh [stock.zip | rootfs.ext4] [overlay-dir] [extra-dir]
 #   arg1        a 1.2.x stock OS .zip (rootfs.ext4 + nonhlos.img are pulled
 #               from it and board.bin is derived automatically), OR a bare
 #               rootfs.ext4 (then set BOARD_BIN=<NON-HLOS wlan/bdwlang.elf>).
 #               Default: the 1.2.24 headless zip in ~/.particle/downloads.
 #   overlay-dir defaults to <repo>/rootfs_overlay
+#   extra-dir   defaults to <repo>/firmware_extra
 #
 # Host deps: e2fsprogs (debugfs), zstd; plus unzip and mtools for a .zip.
 set -eu
@@ -50,6 +55,8 @@ DEFAULT_ZIP="$HOME/.particle/downloads/tachyon-ubuntu-24.04-RoW-headless-1.2.24.
 SRC=${1:-$DEFAULT_ZIP}
 OVERLAY=${2:-$HERE/../../rootfs_overlay}
 FW="$OVERLAY/lib/firmware"
+EXTRA=${3:-$HERE/../../firmware_extra}
+XFW="$EXTRA/lib/firmware"
 
 command -v debugfs >/dev/null 2>&1 || { echo "debugfs (e2fsprogs) is required" >&2; exit 1; }
 
@@ -165,8 +172,25 @@ find "$FW" -type l | while IFS= read -r l; do
     esac
 done
 
-echo "harvested into $FW:"
-echo "  committed: ath11k/ ($(du -sh "$FW/ath11k" | cut -f1)), updates/qca (BT), updates/qupv3fw.elf"
-echo "  gitignored: qcom/ ($(du -sh "$FW/qcom" 2>/dev/null | cut -f1)), updates/ remoteproc ($(du -sh "$FW/updates" 2>/dev/null | cut -f1)), tachyon/"
-echo "  $(find "$FW" -type f | wc -l | tr -d ' ') files, $(find "$FW" -type l | wc -l | tr -d ' ') symlinks (into /vendor)"
+# --- split: everything that is not committed moves to the extra tree ------
+rm -rf "$XFW"
+mkdir -p "$XFW/updates"
+mv "$FW/qcom" "$XFW/qcom"
+for f in "$FW"/updates/*; do
+    case "${f##*/}" in
+        qca | qupv3fw.elf) : ;;
+        *) mv "$f" "$XFW/updates/" ;;
+    esac
+done
+for f in "$FW"/tachyon/*; do
+    case "${f##*/}" in
+        modem) : ;;
+        *) mkdir -p "$XFW/tachyon" && mv "$f" "$XFW/tachyon/" ;;
+    esac
+done
+
+echo "harvested:"
+echo "  committed set in $FW: ath11k/ ($(du -sh "$FW/ath11k" | cut -f1)), updates/qca (BT), updates/qupv3fw.elf, tachyon/modem"
+echo "  extra set in $XFW: qcom/ ($(du -sh "$XFW/qcom" 2>/dev/null | cut -f1)), updates/ ($(du -sh "$XFW/updates" 2>/dev/null | cut -f1))"
+echo "  $(find "$FW" "$XFW" -type f | wc -l | tr -d ' ') files, $(find "$FW" "$XFW" -type l | wc -l | tr -d ' ') symlinks (into /vendor)"
 echo "remember: /vendor is mounted from core_nhlos_a (erlinit.config) for BT + modem"

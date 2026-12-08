@@ -3,7 +3,7 @@ defmodule NervesSystemTachyon.MixProject do
 
   @github_organization "ringvold"
   @app :nerves_system_tachyon
-  @source_url "https://github.com/#{@github_organization}/#{@app}"
+  @source_url "https://pushin.eu/#{@github_organization}/#{@app}"
   @version Path.join(__DIR__, "VERSION")
            |> File.read!()
            |> String.trim()
@@ -44,7 +44,7 @@ defmodule NervesSystemTachyon.MixProject do
     [
       type: :system,
       artifact_sites: [
-        {:github_releases, "#{@github_organization}/#{@app}"}
+        {:prefix, "https://pushin.eu/ringvold/#{@app}/releases/download/v#{@version}"}
       ],
       build_runner_opts: build_runner_opts(),
       # On non-Linux hosts the Docker build runner is used. Particle's U-Boot
@@ -104,7 +104,7 @@ defmodule NervesSystemTachyon.MixProject do
       files: package_files(),
       licenses: ["GPL-2.0-only", "GPL-2.0-or-later"],
       links: %{
-        "GitHub" => @source_url
+        "Source" => @source_url
       }
     ]
   end

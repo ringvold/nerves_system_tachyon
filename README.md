@@ -129,13 +129,17 @@ This system is not published to hex.pm; reference it from your project as a
 git/path dependency:
 
 ```elixir
-{:nerves_system_tachyon, github: "ringvold/nerves_system_tachyon", runtime: false, targets: :tachyon}
+{:nerves_system_tachyon,
+ git: "https://git.pushin.eu/ringvold/nerves_system_tachyon.git",
+ tag: "v0.1.0", runtime: false, targets: :tachyon}
 ```
 
-The Wi-Fi/Bluetooth firmware the system needs is committed under
-`rootfs_overlay/lib/firmware` (Qualcomm/Particle-owned, personal use only —
-see `support/firmware/NOTICE.md`); the heavier GPU/DSP/modem blobs are
-re-harvested on demand with `support/firmware/harvest.sh`.
+With a tag, Nerves downloads the prebuilt system from the release, firmware
+included. When building from a checkout, the Wi-Fi/Bluetooth firmware is
+committed under `rootfs_overlay/lib/firmware`, and the rest (needed for
+cellular data and battery data) is harvested from a stock OS package into
+`firmware_extra/` with `support/firmware/harvest.sh`. The blobs are
+Qualcomm/Particle-owned; see `support/firmware/NOTICE.md`.
 
 ## Console access
 

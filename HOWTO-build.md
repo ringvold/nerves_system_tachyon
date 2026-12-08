@@ -1,9 +1,34 @@
 # Building and flashing Nerves firmware for the Tachyon
 
-The short version: the Wi-Fi/BT firmware the system needs is already
-committed, so from a clone you go straight to `mix firmware`. You only touch
-the firmware harvest when you want to refresh it against a newer stock OS or
-pull in the heavy blobs (GPU/DSP/modem) that Wi-Fi does not need.
+The short version: depend on a tagged release and Nerves downloads the
+prebuilt system, complete with firmware, so you go straight to
+`mix firmware`. Building the system yourself from a clone also works; the
+Wi-Fi/BT firmware is committed, and the rest (needed for cellular data and
+battery data) comes from one run of the firmware harvest.
+
+## Prebuilt system or your own build
+
+With a tag, Nerves fetches the prebuilt artifact from the release instead
+of running Buildroot:
+
+```elixir
+{:nerves_system_tachyon,
+ git: "https://git.pushin.eu/ringvold/nerves_system_tachyon.git",
+ tag: "v0.1.0", runtime: false, targets: :tachyon}
+```
+
+To change the system, use a checkout and build it (about an hour the first
+time, in Docker on macOS):
+
+```elixir
+{:nerves_system_tachyon, path: "../nerves_system_tachyon", runtime: false,
+ targets: :tachyon, nerves: [compile: true]}
+```
+
+A build from a checkout only contains the firmware that is in git. Run
+`sh support/firmware/harvest.sh` once to get the rest into `firmware_extra/`
+(see the end of this file); without it there is no cellular data and no
+battery data.
 
 ## 0. One-time host setup
 
@@ -62,10 +87,11 @@ No EDL, no USB. If the device was re-flashed via EDL without `KEEP_DATA=1` its
 SSH host key changes; clear the stale entry with
 `ssh-keygen -R 192.168.x.y` before the next upload.
 
-## Refreshing the firmware blobs (maintainers)
+## Harvesting the firmware blobs
 
-Only needed to move to a newer stock OS or to add the heavy GPU/DSP/modem
-firmware. `harvest.sh` fetches the stock package itself when it is missing
+Needed once when you build the system from a checkout (for the ADSP, CDSP,
+IPA and GPU firmware in `firmware_extra/`), and again to move to a newer
+stock OS. `harvest.sh` fetches the stock package itself when it is missing
 and the `particle` CLI is on PATH (it downloads to `~/.particle/downloads`,
 reading region/variant/version from the expected filename):
 
@@ -91,8 +117,8 @@ docker run --rm --platform linux/arm64 \
 ```
 
 `harvest.sh` pulls `rootfs.ext4` and `nonhlos.img` out of the zip, derives
-`board.bin` from the NON-HLOS `wlan/` dir, and writes both the committed
-Wi-Fi/BT set and the gitignored heavy set. Re-pin the kernel/U-Boot/layout in
+`board.bin` from the NON-HLOS `wlan/` dir, and writes the committed
+Wi-Fi/BT set to `rootfs_overlay/` and the heavy set to `firmware_extra/`. Re-pin the kernel/U-Boot/layout in
 `nerves_defconfig` if the stock release moved them, then `mix firmware` again.
 
 ## Checking for a new stock OS release
