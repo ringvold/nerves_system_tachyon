@@ -352,6 +352,22 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
 - [ ] ath11k enables 802.11 power save by default, which makes the board
       slow or unreachable for incoming traffic. The example app turns it off
       (`TachyonHello.WiFiPowerSave`); consider a system-level default.
+- [x] Prebuilt system artifacts (2026-12-08): release `v0.1.0` on
+      pushin.eu carries `nerves_system_tachyon-portable-0.1.0-0CDF77C.tar.gz`
+      and `artifact_sites` points there. Verified from a copy of the example
+      app with empty caches and a git dependency on the tag: Nerves
+      downloads the artifact and builds firmware in about a minute. The
+      artifact includes the harvested firmware (maintainer's choice, see
+      support/firmware/NOTICE.md). To cut the next release: bump VERSION,
+      commit, build once with firmware_extra/ present (the tarball lands in
+      ~/.nerves/dl), tag that exact commit, `pun release create <tag>
+      <tarball>`. The artifact name contains a checksum over the files in
+      `package_files` (README.md and mix.exs included), so the tag must be
+      the commit the artifact was built from. The release is marked
+      prerelease until that build has been run on hardware.
+- [ ] The local clone still has the tags inherited from nerves_system_rpi5
+      (v0.0.1 ... v2.1.1). Only `v0.1.0` is ours and on the remote; delete
+      the others locally or never push them.
 - [ ] Follow a newer stock base: Particle is at 1.2.30 (newer modem
       firmware, kernel particle11); this system is pinned to 1.2.24.
 - [ ] Upstream what we carry: the `ENV_IS_IN_SCSI` backport (Particle's
