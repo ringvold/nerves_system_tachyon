@@ -104,6 +104,9 @@ the board and relies on the rest being what that release put there:
 | the LUN 0 partition table: Ubuntu's `system` becomes five Nerves partitions | `/vendor` (`core_nhlos_a`): modem firmware and Wi-Fi calibration |
 | the Nerves partitions | SysCon firmware, and the factory data on LUN 5 |
 
+[docs/storage-layout.md](docs/storage-layout.md) describes every LUN and
+partition.
+
 - **The bootloader is written at fixed sector numbers.** The bundle takes
   the position of `uefi_a`/`uefi_b` from the stock package and writes there
   without looking at the board's partition table. On a board with another

@@ -61,3 +61,6 @@ Related tool: `particle-iot/tachyon-tools` (`bundle_partition_filter.py
 list|validate|filter-in|filter-out`) lists and trims stock bundles without
 unpacking them — handy for diffing the official layout between releases. Its
 filters keep every patch XML, so it is not a way to build a LUN0-only bundle.
+
+See [docs/storage-layout.md](../../docs/storage-layout.md) for what is on
+each UFS LUN and where the Nerves partitions sit.
