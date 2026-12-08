@@ -79,8 +79,19 @@ normal operation.
 ### 2. Put the board on stock OS 1.2.24
 
 ```sh
-particle tachyon setup --distro_version 24.04 --variant headless \
-  --version 1.2.24 --region RoW        # or NA, to match the board variant
+MIX_TARGET=tachyon mix tachyon.stock                # or: --region NA
+particle tachyon setup --version ~/.particle/downloads/tachyon-ubuntu-24.04-RoW-headless-1.2.24.zip
+```
+
+`mix tachyon.stock`, run from your app, downloads the exact stock release
+this system is pinned to (about 3 GB, with the Particle CLI) and prints
+these steps with the right paths filled in. `--region` is `RoW` or `NA` to
+match the board variant; it decides which modem firmware the package
+carries. Without the mix task, the download is:
+
+```sh
+particle tachyon download-package --distro_version 24.04 --variant headless \
+  --region RoW --version 1.2.24
 ```
 
 Use exactly the release the install bundle is built with (1.2.24 unless you

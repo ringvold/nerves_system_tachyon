@@ -16,15 +16,14 @@ defmodule Mix.Tasks.Tachyon.Bundle do
 
   ## Options
 
-    * `--stock PATH`  a 1.2.x Tachyon OS `.zip`; defaults to the 1.2.24
-      headless package in `~/.particle/downloads`
+    * `--stock PATH`  a 1.2.x Tachyon OS `.zip`; defaults to the pinned
+      release's RoW headless package in `~/.particle/downloads`, which
+      `mix tachyon.stock` downloads
     * `--out PATH`    bundle output directory; defaults to next to the `.fw`
     * `--flash`       after building, run `particle flash --tachyon` (put the
       board in EDL first: hold power to red, keep holding to the yellow LED)
   """
   use Mix.Task
-
-  @default_stock "~/.particle/downloads/tachyon-ubuntu-24.04-RoW-headless-1.2.24.zip"
 
   @impl Mix.Task
   def run(argv) do
@@ -50,12 +49,12 @@ defmodule Mix.Tasks.Tachyon.Bundle do
 
     unless File.exists?(script), do: Mix.raise("not found: #{script}")
 
-    stock = Path.expand(opts[:stock] || @default_stock)
+    stock = Path.expand(opts[:stock] || Mix.Tasks.Tachyon.Stock.package_path())
 
     unless File.exists?(stock) do
       Mix.raise("""
       stock OS package not found: #{stock}
-      Download it:  particle tachyon download-package --region RoW --variant headless
+      Download it:  mix tachyon.stock
       or pass one:  mix tachyon.bundle --stock <path-to.zip>
       """)
     end
