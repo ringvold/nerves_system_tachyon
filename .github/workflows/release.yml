@@ -1,0 +1,80 @@
+# SPDX-FileCopyrightText: None
+# SPDX-License-Identifier: CC0-1.0
+
+# Builds the system from scratch and attaches the prebuilt artifact to the
+# release for a version tag on pushin.eu, so that projects depending on the
+# tag download it instead of running Buildroot.
+#
+# Runs on the self-hosted runner (the repository has to be added to its
+# runner group). Needs the repository secret RELEASE_TOKEN: a pushin.eu
+# personal access token with read/write access to releases.
+#
+# This is a full Buildroot build with a large kernel. On the runner it needs
+# roughly 8 GB of memory, 60 GB of disk for the job container and several
+# hours on four cores.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+env:
+  ELIXIR_VERSION: 1.20.3-otp-29
+  # The stock Tachyon OS release the firmware is harvested from. Keep in step
+  # with Mix.Tasks.Tachyon.Stock.
+  STOCK_VERSION: 1.2.24
+  STOCK_REGION: RoW
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: [self-hosted, ubuntu-latest]
+    # Erlang/OTP 29 and everything Buildroot needs; the same image the local
+    # Docker builds are based on (support/docker).
+    container: ghcr.io/nerves-project/nerves_system_br:1.34.1
+    timeout-minutes: 720
+    steps:
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          # xxd: Particle's U-Boot. mtools, zstd, unzip, e2fsprogs: firmware harvest.
+          sudo apt-get install -y --no-install-recommends \
+            xxd mtools zstd unzip e2fsprogs curl ca-certificates git python3
+          curl -fsSL -o /tmp/elixir.zip "https://builds.hex.pm/builds/elixir/v${ELIXIR_VERSION}.zip"
+          mkdir -p "$HOME/elixir" && unzip -q /tmp/elixir.zip -d "$HOME/elixir"
+          echo "$HOME/elixir/bin" >> "$GITHUB_PATH"
+
+      - name: Check out the tag
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+
+      - name: Check that the tag matches VERSION
+        run: |
+          test "v$(cat VERSION)" = "$GITHUB_REF_NAME" ||
+            { echo "tag $GITHUB_REF_NAME does not match VERSION $(cat VERSION)" >&2; exit 1; }
+
+      - name: Harvest the firmware that is not in git
+        run: |
+          package="tachyon-ubuntu-24.04-${STOCK_REGION}-headless-${STOCK_VERSION}.zip"
+          curl -fL --retry 3 -o "/tmp/$package" \
+            "https://linux-dist.particle.io/releases/${STOCK_VERSION}/${STOCK_REGION}/$package"
+          # The committed set goes to a scratch overlay so the checkout, and
+          # with it the artifact checksum, stays as tagged.
+          sh support/firmware/harvest.sh "/tmp/$package" /tmp/harvest-overlay "$PWD/firmware_extra"
+          rm -f "/tmp/$package"
+          git status --short
+          test -z "$(git status --porcelain)"
+
+      - name: Build the system
+        run: |
+          mix local.hex --force
+          mix local.rebar --force
+          mix archive.install hex nerves_bootstrap --force
+          mix deps.get
+          mix compile
+
+      - name: Package and publish
+        env:
+          PUSHIN_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          mix nerves.artifact
+          support/ci/publish-release.sh "$GITHUB_REF_NAME" nerves_system_tachyon-portable-*.tar.gz

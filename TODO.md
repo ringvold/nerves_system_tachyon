@@ -387,6 +387,20 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       (during `particle tachyon setup`, or on Ubuntu's first boot); it went
       from 1.0.19 to 1.0.20 around the 24.04 install on the development
       board.
+- [ ] CI releases (set up 2026-12-08, not yet run): `.github/workflows/
+      release.yml` builds the system from scratch on the self-hosted
+      "homelab-nomad" runner when a `v*` tag is pushed, harvests the
+      firmware from the stock package, and attaches the artifact to the
+      release as a prerelease (`support/ci/publish-release.sh`). The
+      repository is in the "Homelab" runner group. Still needed before the
+      first run: the repository secret `RELEASE_TOKEN`, and a runner with
+      enough room (the job needs roughly 8 GB of memory and 60 GB of disk;
+      the Nomad job gives it 1.5 GB, 4 GB at most, on a 4 GB VM). The
+      workflow is untested; expect to fix things on the first tag.
+- [ ] The kernel is built with CONFIG_DEBUG_INFO (DWARF5), inherited from the
+      Ubuntu config: the kernel build directory is 23 GB of the 38 GB build.
+      Turning it off would make builds much smaller and faster, on CI above
+      all.
 - [ ] Follow a newer stock base: Particle is at 1.2.30 (newer modem
       firmware, kernel particle11); this system is pinned to 1.2.24.
 - [ ] Upstream what we carry: the `ENV_IS_IN_SCSI` backport (Particle's
