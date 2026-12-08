@@ -337,8 +337,13 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       operational profile with provider "*" (disabled) and "3 AT" (enabled),
       which is the one whose APN is `kddi.m2m.drei.at`. That the other
       operational profile is disabled is the likely reason
-      `ksx.global.data` gets rejected. Downloading a new profile
-      (`lpac profile download -a <activation code>`) is not yet tried.
+      `ksx.global.data` gets rejected. Downloading and enabling a new
+      profile works: a Telia Norway consumer eSIM was installed with
+      `lpac profile download -a <activation code>` and
+      `lpac profile enable <iccid>`, then
+      `VintageNet.configure("rmnet_ipa0", %{type: TachyonCellular, apn:
+      "telia"})` and a reboot; the board registers on its home network
+      without roaming and carries traffic over `wwan0`.
 - [ ] Physical SIM (slot 2): switching slots is untested.
 - [ ] ath11k enables 802.11 power save by default, which makes the board
       slow or unreachable for incoming traffic. The example app turns it off
