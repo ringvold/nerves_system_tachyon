@@ -378,7 +378,11 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       the bundle expects, and refuse to flash on a mismatch. Until then the
       rule is in HOWTO-build.md, "Before you flash a board".
 - [ ] Try the install on a board that is on a newer 1.2.x stock release
-      (1.2.30 is current) and record whether it works.
+      (1.2.30 is current) and record whether it works. The partition layout
+      is verified identical between 1.2.24 and 1.2.30 (2026-12-08: all
+      rawprogram/patch/partition XML files byte-identical, GPT images differ
+      only in GUIDs); what is untested is the newer modem firmware (bp-fw
+      2.0.14 vs 2.0.5) with our 1.2.24-harvested IPA/ADSP firmware.
 - [ ] How the SysCon firmware gets updated on stock is not pinned down
       (during `particle tachyon setup`, or on Ubuntu's first boot); it went
       from 1.0.19 to 1.0.20 around the 24.04 install on the development

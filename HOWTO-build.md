@@ -100,9 +100,10 @@ the board and relies on the rest being what that release put there:
 - **A board still on 20.04 or 1.1.x must be upgraded first.** That line has
   a different layout altogether (U-Boot inside XBL, no `uefi_a`), so the
   bundle would overwrite other partitions.
-- **Newer 1.2.x releases are untested.** They carry newer modem firmware and
-  a newer kernel, and the partition layout has changed within 1.2.x before.
-  They may well work; nobody has tried.
+- **Newer 1.2.x releases are untested.** The partition layout is the same up
+  to 1.2.30 (see "Checking for a new stock OS release"), so the install
+  lands in the right place, but they carry newer modem firmware that this
+  system has not been run with.
 - **SysCon firmware can only be updated from stock Ubuntu.** Once Ubuntu is
   gone there is no tool for it.
 
@@ -198,14 +199,42 @@ Wi-Fi/BT set to `rootfs_overlay/` and the heavy set to `firmware_extra/`. Re-pin
 
 ## Checking for a new stock OS release
 
-There is no public release index, but the CLI resolves "latest":
+Particle publishes every release in the `tachyon-composer` repository:
+
+- https://github.com/particle-iot/tachyon-composer/releases, or
+- `gh release list -R particle-iot/tachyon-composer --limit 10`
+
+The Ubuntu 24.04 line is the plain `1.2.x` tags; tags such as `qli-2.0/...`
+are other distributions. Each release lists its packages, and `versions.json`
+at the tag pins what went into it (modem firmware `bp-fw`, kernel, RIL).
+The CLI resolves "latest" too:
 
 ```sh
-particle tachyon download-package --region RoW --variant headless
+particle tachyon download-package --distro_version 24.04 --region RoW --variant headless
 ls -t ~/.particle/downloads/tachyon-ubuntu-24.04-RoW-headless-*.zip | head -1
 ```
 
-Compare that version to the one pinned in `nerves_defconfig`
-(`tachyon-ubuntu-24.04-...-1.2.24`). When it is newer, re-harvest and re-test
-before re-pinning. The kernel is pinned separately
-(`stable-6.8.0-1058.59particle6`); a new OS usually bumps it.
+Compare with the release this system is pinned to (1.2.24). Two things
+decide whether a newer one can be used:
+
+1. **The partition layout**, because the install writes at fixed sectors.
+   Compare the layout files of the two packages:
+
+   ```sh
+   for f in rawprogram0.xml rawprogram6.xml partition_ufs.xml; do
+     cmp <(unzip -p old.zip "$f") <(unzip -p new.zip "$f") && echo "$f identical"
+   done
+   ```
+
+   Checked 2026-12-08: all `rawprogram*.xml`, `patch*.xml` and
+   `partition*.xml` files are identical in 1.2.24 and 1.2.30, and the GPT
+   images differ only in their random GUIDs. `uefi_a`/`uefi_b` and the LUN 0
+   partitions sit at the same sectors.
+2. **The firmware set**, which is not something a diff settles. 1.2.30
+   ships modem firmware `bp-fw` 2.0.14 against 2.0.5 in 1.2.24, while the
+   firmware this system carries (IPA, ADSP) is from 1.2.24. Moving up means
+   re-harvesting from the new package and testing Wi-Fi, the modem and
+   cellular data on hardware before re-pinning.
+
+The kernel is pinned separately (`stable-6.8.0-1058.59particle6` in
+`nerves_defconfig`); a new OS release usually bumps it.
