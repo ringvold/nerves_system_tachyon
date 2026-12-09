@@ -329,11 +329,13 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       default (a second QMI data client for IPv6, address and default
       route on `wwan0`, IPv6 DNS). Verified on hardware: HTTP over both
       IPv4 and IPv6 through `wwan0` on Telia.
-- [ ] GNSS: `TachyonCellular.GNSS` (2026-12-09) runs a positioning session
+- [x] GNSS (2026-12-09): `TachyonCellular.GNSS` runs a positioning session
       on the QMI location service (LOC, 0x10) and keeps the latest fix and
-      the satellites in view. On hardware the session starts and the modem
-      reports every second, but no antenna was connected, so no satellite
-      and no fix has been seen yet. Connect a GNSS antenna and verify.
+      the satellites in view. Verified on hardware with an antenna at a
+      window: a fix about 30 s after boot, 7-8 m accuracy, 16 satellites
+      (GPS, GLONASS, BeiDou). Without an antenna, or away from a window,
+      the modem reports no satellite at all. The modem sends the expanded
+      satellite list (TLV 0x11).
 - [ ] SMS: `TachyonCellular.SMS` (2026-12-09) sends, lists, deletes and
       receives text messages over the QMI messaging service (WMS, 0x05),
       one message per send. On hardware the service answers and listing
