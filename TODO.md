@@ -341,9 +341,10 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       one message per send. Verified on hardware with the Telia data eSIM:
       a sent message arrived on a phone, and three replies were stored in
       the modem and read back (GSM alphabet with Norwegian letters). The
-      modem refuses a list request without the message tag. Not yet seen
-      on hardware: the notification to subscribers when a message arrives,
-      and `delete/2`.
+      modem refuses a list request without the message tag. Deleting and
+      the notification to subscribers on arrival are verified too. Stored
+      messages did not survive a reboot (the modem's memory, with `rmtfs`
+      read-only), so handle them as they arrive.
 - [x] eSIM management (2026-12-08): `lpac` (Buildroot package, with
       libcurl) reaches the built-in Kigen eUICC through the modem with its
       QMI-over-QRTR backend:
