@@ -336,11 +336,14 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       (GPS, GLONASS, BeiDou). Without an antenna, or away from a window,
       the modem reports no satellite at all. The modem sends the expanded
       satellite list (TLV 0x11).
-- [ ] SMS: `TachyonCellular.SMS` (2026-12-09) sends, lists, deletes and
+- [x] SMS (2026-12-09): `TachyonCellular.SMS` sends, lists, deletes and
       receives text messages over the QMI messaging service (WMS, 0x05),
-      one message per send. On hardware the service answers and listing
-      works (no stored messages); sending and receiving are untested (the
-      installed eSIM is a data subscription).
+      one message per send. Verified on hardware with the Telia data eSIM:
+      a sent message arrived on a phone, and three replies were stored in
+      the modem and read back (GSM alphabet with Norwegian letters). The
+      modem refuses a list request without the message tag. Not yet seen
+      on hardware: the notification to subscribers when a message arrives,
+      and `delete/2`.
 - [x] eSIM management (2026-12-08): `lpac` (Buildroot package, with
       libcurl) reaches the built-in Kigen eUICC through the modem with its
       QMI-over-QRTR backend:
