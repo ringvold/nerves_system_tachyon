@@ -250,5 +250,5 @@ decide whether a newer one can be used:
    re-harvesting from the new package and testing Wi-Fi, the modem and
    cellular data on hardware before re-pinning.
 
-The kernel is pinned separately (`stable-6.8.0-1058.59particle6` in
+The kernel is pinned separately (`stable-6.8.0-1058.59particle11` in
 `nerves_defconfig`); a new OS release usually bumps it.

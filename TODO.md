@@ -412,7 +412,9 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
           clock and power-domain fix, battery charge current levels); the
           rest is added `__symbols__` for overlays.
         - Kernel particle7 to particle11: camera, DisplayPort/USB-C,
-          battery and a crypto CVE backport. We build particle6.
+          battery and a crypto CVE backport. We built particle6 up to
+          v0.1.1; main builds particle11 (2026-12-09, verified on the
+          1.2.24 boot chain: boot, Wi-Fi, cellular, IPv6).
         - SysCon firmware package 1.0.52 to 1.1.1.
       Nothing in this says the install should fail on 1.2.30, and a system
       harvested from 1.2.30 would differ only in ADSP/CDSP. Untested on

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+* Kernel `stable-6.8.0-1058.59particle11` (was particle6), the kernel of
+  stock OS 1.2.30: camera regulators and a CAMSS fix in the devicetree,
+  battery charge current levels, DisplayPort/USB-C fixes and a crypto CVE
+  backport. Verified on a board on the stock 1.2.24 boot chain; a board on
+  stock 1.2.30 is not tested yet.
+* README: which stock OS release each system version goes with.
+
 ## v0.1.1
 
 * `mix tachyon.stock` downloads the exact stock Tachyon OS release the system

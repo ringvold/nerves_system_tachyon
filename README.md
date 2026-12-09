@@ -134,6 +134,23 @@ git/path dependency:
  tag: "v0.1.1", runtime: false, targets: :tachyon}
 ```
 
+### Which stock OS release a system version goes with
+
+The board has to be on a stock Tachyon OS release the system is known to
+work with before the first install, because the Qualcomm boot chain and the
+modem firmware on the board come from the stock release, not from this
+system (see [HOWTO-build.md](HOWTO-build.md), "Before you flash a board").
+`mix tachyon.stock` downloads the release a system version is pinned to.
+
+| System            | Kernel     | Firmware harvested from | Verified on stock | Not tested on |
+|-------------------|------------|-------------------------|-------------------|---------------|
+| v0.1.0, v0.1.1    | particle6  | 1.2.24                  | 1.2.24            | 1.2.30        |
+| main (unreleased) | particle11 | 1.2.24                  | 1.2.24            | 1.2.30        |
+
+"Verified" means installed and run on hardware: boot, Wi-Fi, cellular data.
+The kernel column is the `stable-6.8.0-1058.59particleN` tag of Particle's
+kernel; stock 1.2.24 ships particle7 and 1.2.30 ships particle11.
+
 With a tag, Nerves downloads the prebuilt system from the release, firmware
 included. When building from a checkout, the Wi-Fi/Bluetooth firmware is
 committed under `rootfs_overlay/lib/firmware`, and the rest (needed for
