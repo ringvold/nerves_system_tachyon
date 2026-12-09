@@ -320,14 +320,25 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       `TachyonCellular.QRTR`, `.QMI`, `.Rmnet`, `.Connection`. The example
       app builds against it; verified on hardware (connected 10 s after
       boot, traffic over `wwan0`).
-- [ ] Cellular status in the app: operator, signal strength and access
-      technology (from `mmcli`/QMI), and drive the status LED with it (the
-      SysCon `:cellular` pattern exists).
-- [ ] IPv6 over cellular (only IPv4 is requested today).
-- [ ] GNSS: the modem has a positioning receiver (antennas are on hand).
-      The modem offers the QMI location service (LOC, 0x10) over QRTR; stock
-      uses a separate Particle daemon.
-- [ ] SMS over the QMI messaging service (WMS, 0x05).
+- [x] Cellular status (2026-12-09): `TachyonCellular.Network.info/0` and
+      `signal/0` give operator, MCC/MNC, registration, roaming, technology,
+      band and signal levels. Verified on hardware (Telia, LTE and 5G NSA).
+- [ ] Drive the status LED from the cellular status (the SysCon
+      `:cellular` pattern exists).
+- [x] IPv6 over cellular (2026-12-09): the connection is dual stack by
+      default (a second QMI data client for IPv6, address and default
+      route on `wwan0`, IPv6 DNS). Verified on hardware: HTTP over both
+      IPv4 and IPv6 through `wwan0` on Telia.
+- [ ] GNSS: `TachyonCellular.GNSS` (2026-12-09) runs a positioning session
+      on the QMI location service (LOC, 0x10) and keeps the latest fix and
+      the satellites in view. On hardware the session starts and the modem
+      reports every second, but no antenna was connected, so no satellite
+      and no fix has been seen yet. Connect a GNSS antenna and verify.
+- [ ] SMS: `TachyonCellular.SMS` (2026-12-09) sends, lists, deletes and
+      receives text messages over the QMI messaging service (WMS, 0x05),
+      one message per send. On hardware the service answers and listing
+      works (no stored messages); sending and receiving are untested (the
+      installed eSIM is a data subscription).
 - [x] eSIM management (2026-12-08): `lpac` (Buildroot package, with
       libcurl) reaches the built-in Kigen eUICC through the modem with its
       QMI-over-QRTR backend:
@@ -348,7 +359,7 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       31 dB, and about 290 Mbit/s on a 25 MB download. The library wraps
       lpac as `TachyonCellular.ESIM` (profiles, download, enable, disable,
       delete).
-- [ ] Physical SIM (slot 2): switching slots is untested.
+- Physical SIM (slot 2) is not planned: the holder has to be soldered on.
 - [ ] ath11k enables 802.11 power save by default, which makes the board
       slow or unreachable for incoming traffic. The example app turns it off
       (`TachyonHello.WiFiPowerSave`); consider a system-level default.
@@ -381,8 +392,25 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       (1.2.30 is current) and record whether it works. The partition layout
       is verified identical between 1.2.24 and 1.2.30 (2026-12-08: all
       rawprogram/patch/partition XML files byte-identical, GPT images differ
-      only in GUIDs); what is untested is the newer modem firmware (bp-fw
-      2.0.14 vs 2.0.5) with our 1.2.24-harvested IPA/ADSP firmware.
+      only in GUIDs). Compared further on 2026-12-09 (RoW packages):
+        - `nonhlos.img` (modem, Wi-Fi and Bluetooth firmware, our
+          `/vendor`): all 293 files identical.
+        - Firmware in the root filesystem (what `harvest.sh` takes): 291
+          files, the same names and links; only the ADSP and CDSP images
+          differ, and they carry the same Qualcomm version string
+          (ADSP.HT.5.5.c8-00217-KODIAK-1), so a rebuild or re-signing.
+        - Boot chain: tz, hyp, xbl_config, shrm, cpucp, qupv3fw and imagefv
+          differ only in a signature-sized tail; xbl, aop and devcfg have
+          small real changes; uefi.elf differs (we replace it).
+        - Devicetree: 23 lines of real change (camera regulators, a CAMSS
+          clock and power-domain fix, battery charge current levels); the
+          rest is added `__symbols__` for overlays.
+        - Kernel particle7 to particle11: camera, DisplayPort/USB-C,
+          battery and a crypto CVE backport. We build particle6.
+        - SysCon firmware package 1.0.52 to 1.1.1.
+      Nothing in this says the install should fail on 1.2.30, and a system
+      harvested from 1.2.30 would differ only in ADSP/CDSP. Untested on
+      hardware: aop/devcfg/xbl 1.2.30 with our U-Boot and kernel.
 - [ ] How the SysCon firmware gets updated on stock is not pinned down
       (during `particle tachyon setup`, or on Ubuntu's first boot); it went
       from 1.0.19 to 1.0.20 around the 24.04 install on the development
@@ -401,8 +429,11 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       Ubuntu config: the kernel build directory is 23 GB of the 38 GB build.
       Turning it off would make builds much smaller and faster, on CI above
       all.
-- [ ] Follow a newer stock base: Particle is at 1.2.30 (newer modem
-      firmware, kernel particle11); this system is pinned to 1.2.24.
+- [ ] Follow a newer stock base: Particle is at 1.2.30 (same modem
+      firmware, kernel particle11); this system is pinned to 1.2.24 and
+      kernel particle6. Steps: bump the kernel tag to particle11 and refresh
+      the kernel config, set `@version` in `mix tachyon.stock` to 1.2.30,
+      re-harvest, build, and install on a board flashed with 1.2.30.
 - [ ] Upstream what we carry: the `ENV_IS_IN_SCSI` backport (Particle's
       U-Boot fork).
 - [ ] Test GPIO/I2C/SPI on the 40-pin header with circuits_* (check TXS0108E
