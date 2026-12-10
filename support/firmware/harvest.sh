@@ -43,7 +43,7 @@
 #   arg1        a 1.2.x stock OS .zip (rootfs.ext4 + nonhlos.img are pulled
 #               from it and board.bin is derived automatically), OR a bare
 #               rootfs.ext4 (then set BOARD_BIN=<NON-HLOS wlan/bdwlang.elf>).
-#               Default: the 1.2.24 headless zip in ~/.particle/downloads.
+#               Default: the 1.2.30 headless zip in ~/.particle/downloads.
 #   overlay-dir defaults to <repo>/rootfs_overlay
 #   extra-dir   defaults to <repo>/firmware_extra
 #
@@ -51,7 +51,7 @@
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-DEFAULT_ZIP="$HOME/.particle/downloads/tachyon-ubuntu-24.04-RoW-headless-1.2.24.zip"
+DEFAULT_ZIP="$HOME/.particle/downloads/tachyon-ubuntu-24.04-RoW-headless-1.2.30.zip"
 SRC=${1:-$DEFAULT_ZIP}
 OVERLAY=${2:-$HERE/../../rootfs_overlay}
 FW="$OVERLAY/lib/firmware"
@@ -93,7 +93,7 @@ stock image not found: $SRC
 Download a Tachyon OS package first (the same one you flash with
 'particle flash --tachyon'):
 
-  particle tachyon download-package --region RoW --variant headless --version 1.2.24
+  particle tachyon download-package --region RoW --variant headless --version 1.2.30
 
 It lands in ~/.particle/downloads; pass its .zip as the first argument, or
 run this script on a host that has the particle CLI so it downloads for you.

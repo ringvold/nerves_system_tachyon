@@ -9,7 +9,7 @@
 # Usage: build-bundle.sh <firmware.fw> [stock-zip] [out-dir]
 #   firmware.fw   from `mix firmware`
 #                 (…/_build/<target>_dev/nerves/images/<app>.fw)
-#   stock-zip     a 1.2.x Tachyon OS .zip; default: the 1.2.24 headless
+#   stock-zip     a 1.2.x Tachyon OS .zip; default: the 1.2.30 headless
 #                 package in ~/.particle/downloads
 #   out-dir       bundle output; default: <fw dir>/<fw name>-bundle
 #
@@ -19,7 +19,7 @@ set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 FW=${1:?firmware.fw (from mix firmware)}
-STOCK=${2:-$HOME/.particle/downloads/tachyon-ubuntu-24.04-RoW-headless-1.2.24.zip}
+STOCK=${2:-$HOME/.particle/downloads/tachyon-ubuntu-24.04-RoW-headless-1.2.30.zip}
 OUT=${3:-${FW%.fw}-bundle}
 
 [ -f "$FW" ] || { echo "no such firmware: $FW" >&2; exit 1; }

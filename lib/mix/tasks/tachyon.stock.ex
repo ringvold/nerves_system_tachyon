@@ -24,7 +24,7 @@ defmodule Mix.Tasks.Tachyon.Stock do
   """
   use Mix.Task
 
-  @version "1.2.24"
+  @version "1.2.30"
   @distro "24.04"
   @variant "headless"
   @regions ~w(RoW NA)
@@ -104,9 +104,11 @@ defmodule Mix.Tasks.Tachyon.Stock do
            particle tachyon backup --output-dir ~/tachyon-backups/#{Date.utc_today()}
 
       2. Put the board on stock OS #{@version}:
-           particle tachyon setup --version #{package}
+           particle tachyon setup --variant #{@variant} --version #{package}
 
       3. Let Ubuntu boot once and check that Wi-Fi and cellular work.
+         Ubuntu may switch the active eSIM profile to the one the board
+         shipped with; switch back afterwards if you use your own.
 
       4. Back in EDL mode, install Nerves from your app:
            MIX_TARGET=tachyon mix tachyon.bundle --flash

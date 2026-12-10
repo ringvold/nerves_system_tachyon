@@ -394,8 +394,8 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       position and size of `uefi_a`/`uefi_b` and of LUN 0 p1-p4 with what
       the bundle expects, and refuse to flash on a mismatch. Until then the
       rule is in HOWTO-build.md, "Before you flash a board".
-- [ ] Try the install on a board that is on a newer 1.2.x stock release
-      (1.2.30 is current) and record whether it works. The partition layout
+- [x] Install on a board on stock 1.2.30 (2026-12-10): works, see the
+      result below. The partition layout
       is verified identical between 1.2.24 and 1.2.30 (2026-12-08: all
       rawprogram/patch/partition XML files byte-identical, GPT images differ
       only in GUIDs). Compared further on 2026-12-09 (RoW packages):
@@ -416,10 +416,24 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
           v0.1.1; main builds particle11 (2026-12-09, verified on the
           1.2.24 boot chain: boot, Wi-Fi, cellular, IPv6).
         - SysCon firmware package 1.0.52 to 1.1.1.
-      Nothing in this says the install should fail on 1.2.30, and a system
-      harvested from 1.2.30 would differ only in ADSP/CDSP. Untested on
-      hardware: aop/devcfg/xbl 1.2.30 with our U-Boot and kernel.
+      Result (2026-12-10): the board was flashed with stock 1.2.30 and then
+      with a bundle built against it (kernel particle11, firmware harvested
+      from 1.2.30). Boot, reboot, Wi-Fi, cellular data over IPv4 and IPv6,
+      battery data, the SMS service and the GNSS session all work. The
+      system is now pinned to 1.2.30. SysCon firmware stayed at 1.0.52
+      (stock reports it up to date; 1.1.1 is the version of Particle's
+      SysCon package, not of the firmware).
+      Seen on the way, both stock behaviour: Ubuntu switched the active
+      eSIM profile to "3 AT" (roaming, IPv4 only), and on one of two boots
+      the stock kernel loaded on top of the rmtfs memory so the modem
+      stayed down (HOWTO-build.md, "Boot Ubuntu once").
+      One reboot under Nerves did not come back (console silent after
+      "watchdog did not stop", LED green) right after switching the eSIM
+      profile; a second reboot with the console logged was normal. Not
+      reproduced, cause unknown.
 - [ ] How the SysCon firmware gets updated on stock is not pinned down
+      (seen 2026-12-10: at boot, stock compares the SysCon version with
+      its own and skips when up to date; `particle-tachyon-syscon.sh`)
       (during `particle tachyon setup`, or on Ubuntu's first boot); it went
       from 1.0.19 to 1.0.20 around the 24.04 install on the development
       board.
@@ -437,11 +451,9 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       Ubuntu config: the kernel build directory is 23 GB of the 38 GB build.
       Turning it off would make builds much smaller and faster, on CI above
       all.
-- [ ] Follow a newer stock base: Particle is at 1.2.30 (same modem
-      firmware, kernel particle11); this system is pinned to 1.2.24 and
-      kernel particle6. Steps: bump the kernel tag to particle11 and refresh
-      the kernel config, set `@version` in `mix tachyon.stock` to 1.2.30,
-      re-harvest, build, and install on a board flashed with 1.2.30.
+- [x] Follow a newer stock base (2026-12-10): pinned to 1.2.30 with kernel
+      particle11. Not released yet: needs a version bump, a full build and
+      a release with the 1.2.30 firmware.
 - [ ] Upstream what we carry: the `ENV_IS_IN_SCSI` backport (Particle's
       U-Boot fork).
 - [ ] Test GPIO/I2C/SPI on the 40-pin header with circuits_* (check TXS0108E

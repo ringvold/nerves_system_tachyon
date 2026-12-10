@@ -76,11 +76,11 @@ The Nerves system never writes LUN 5, and `rmtfs` runs read-only unless you
 change that, so the backup is insurance against mistakes rather than against
 normal operation.
 
-### 2. Put the board on stock OS 1.2.24
+### 2. Put the board on stock OS 1.2.30
 
 ```sh
 MIX_TARGET=tachyon mix tachyon.stock                # or: --region NA
-particle tachyon setup --version ~/.particle/downloads/tachyon-ubuntu-24.04-RoW-headless-1.2.24.zip
+particle tachyon setup --variant headless --version ~/.particle/downloads/tachyon-ubuntu-24.04-RoW-headless-1.2.30.zip
 ```
 
 `mix tachyon.stock`, run from your app, downloads the exact stock release
@@ -91,10 +91,10 @@ carries. Without the mix task, the download is:
 
 ```sh
 particle tachyon download-package --distro_version 24.04 --variant headless \
-  --region RoW --version 1.2.24
+  --region RoW --version 1.2.30
 ```
 
-Use exactly the release the install bundle is built with (1.2.24 unless you
+Use exactly the release the install bundle is built with (1.2.30 unless you
 pass `--stock`), not simply the newest. The install replaces only part of
 the board and relies on the rest being what that release put there:
 
@@ -114,10 +114,8 @@ partition.
 - **A board still on 20.04 or 1.1.x must be upgraded first.** That line has
   a different layout altogether (U-Boot inside XBL, no `uefi_a`), so the
   bundle would overwrite other partitions.
-- **Newer 1.2.x releases are untested.** The partition layout is the same up
-  to 1.2.30 (see "Checking for a new stock OS release"), so the install
-  lands in the right place, but they carry newer modem firmware that this
-  system has not been run with.
+- **Releases newer than 1.2.30 are untested.** Compare them first (see
+  "Checking for a new stock OS release").
 - **SysCon firmware can only be updated from stock Ubuntu.** Once Ubuntu is
   gone there is no tool for it.
 
@@ -129,6 +127,24 @@ it means a factory restore and starting over.
 Let the stock OS start and check that Wi-Fi and cellular work. That tells
 you the hardware is fine before you change the OS, and gives the stock
 tooling its chance to update the SysCon firmware.
+
+`particle tachyon setup` asks you to log in and to pick a variant even with
+a local package; with `--version` pointing at a file it flashes that file
+("Using local version ..."). Ubuntu takes SSH keys only; `adb shell` over
+USB gives a root shell.
+
+Two things seen on stock 1.2.30:
+
+- **Ubuntu can switch the active eSIM profile.** It enabled the profile the
+  board shipped with ("3 AT", roaming, IPv4 only) and disabled the one
+  that was active. Under Nerves, `TachyonCellular.ESIM.profiles/0` shows
+  which is active and `enable/1` switches back.
+- **The modem sometimes stays down under Ubuntu.** The stock kernel picks a
+  random load address at each boot and can land on the memory the modem's
+  file service needs (`failed to reserve memory for node 'memory@f8500000'`
+  in the kernel log); `rmtfs` then fails and there is no modem until the
+  next boot. Reboot Ubuntu if cellular is missing. Nerves is not affected:
+  U-Boot loads the kernel at a fixed address.
 
 ### Getting back to stock
 
@@ -153,7 +169,7 @@ mix tachyon.bundle --flash         # build and flash in one go
 ```
 
 Options: `--stock <zip>` to pick a different stock OS package (defaults to the
-1.2.24 headless zip in `~/.particle/downloads`) and `--out <dir>` for the
+1.2.30 headless zip in `~/.particle/downloads`) and `--out <dir>` for the
 output location. Under the hood it runs `support/edl/build-bundle.sh`, which
 you can also call directly with a `.fw` path if you prefer a plain script.
 
@@ -195,7 +211,7 @@ split it: fetch the zip on the host, then harvest in a throwaway container.
 
 ```sh
 # 1. host: fetch the pinned package (omit --version for the newest)
-particle tachyon download-package --region RoW --variant headless --version 1.2.24
+particle tachyon download-package --region RoW --variant headless --version 1.2.30
 
 # 2. container: harvest with no host tools needed (particle is not available
 #    here, so the zip from step 1 must already exist)
@@ -228,7 +244,7 @@ particle tachyon download-package --distro_version 24.04 --region RoW --variant 
 ls -t ~/.particle/downloads/tachyon-ubuntu-24.04-RoW-headless-*.zip | head -1
 ```
 
-Compare with the release this system is pinned to (1.2.24). Two things
+Compare with the release this system is pinned to (1.2.30). Two things
 decide whether a newer one can be used:
 
 1. **The partition layout**, because the install writes at fixed sectors.
@@ -244,11 +260,14 @@ decide whether a newer one can be used:
    `partition*.xml` files are identical in 1.2.24 and 1.2.30, and the GPT
    images differ only in their random GUIDs. `uefi_a`/`uefi_b` and the LUN 0
    partitions sit at the same sectors.
-2. **The firmware set**, which is not something a diff settles. 1.2.30
-   ships modem firmware `bp-fw` 2.0.14 against 2.0.5 in 1.2.24, while the
-   firmware this system carries (IPA, ADSP) is from 1.2.24. Moving up means
-   re-harvesting from the new package and testing Wi-Fi, the modem and
-   cellular data on hardware before re-pinning.
+2. **The firmware set and the boot chain**, which a diff narrows down but
+   does not settle. Between 1.2.24 and 1.2.30 the modem, Wi-Fi and
+   Bluetooth firmware (`nonhlos.img`) is identical file for file, and of
+   the firmware this system harvests only the ADSP and CDSP images differ.
+   Moving up means re-harvesting from the new package, bumping the kernel
+   tag, and testing on a board flashed with the new release before
+   re-pinning. That was done for 1.2.30 on 2026-12-10: boot, reboot, Wi-Fi,
+   cellular data over IPv4 and IPv6, and battery data all work.
 
 The kernel is pinned separately (`stable-6.8.0-1058.59particle11` in
 `nerves_defconfig`); a new OS release usually bumps it.

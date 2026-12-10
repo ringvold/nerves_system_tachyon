@@ -5,8 +5,13 @@
 * Kernel `stable-6.8.0-1058.59particle11` (was particle6), the kernel of
   stock OS 1.2.30: camera regulators and a CAMSS fix in the devicetree,
   battery charge current levels, DisplayPort/USB-C fixes and a crypto CVE
-  backport. Verified on a board on the stock 1.2.24 boot chain; a board on
-  stock 1.2.30 is not tested yet.
+  backport.
+* Pinned to stock OS 1.2.30 (was 1.2.24): `mix tachyon.stock`, the bundle
+  and the harvest script default to it, and the firmware is harvested from
+  it (only the ADSP and CDSP images differ from 1.2.24). Verified on a
+  board flashed with stock 1.2.30: boot, reboot, Wi-Fi, cellular data over
+  IPv4 and IPv6, battery data.
+* `mix tachyon.stock` prints the setup command with `--variant headless`.
 * README: which stock OS release each system version goes with.
 
 ## v0.1.1
