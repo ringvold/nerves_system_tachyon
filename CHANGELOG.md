@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## v0.3.0
+
+Goes with stock OS 1.2.30, like v0.2.0, and updates a v0.2.0 board over
+the network (`mix upload`); nothing in the boot chain or the partition
+layout changes.
 
 * nerves_system_br 1.36.1 (was 1.34.1): Buildroot 2026.11 (was 2026.05),
   Erlang/OTP 29.2, fwup 1.17.2, and half a year of security fixes.

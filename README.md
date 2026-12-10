@@ -131,7 +131,7 @@ git/path dependency:
 ```elixir
 {:nerves_system_tachyon,
  git: "https://git.pushin.eu/ringvold/nerves_system_tachyon.git",
- tag: "v0.2.0", runtime: false, targets: :tachyon}
+ tag: "v0.3.0", runtime: false, targets: :tachyon}
 ```
 
 ### Which stock OS release a system version goes with
@@ -146,6 +146,7 @@ system (see [HOWTO-build.md](HOWTO-build.md), "Before you flash a board").
 |-------------------|------------|-------------------------|-------------------|---------------|
 | v0.1.0, v0.1.1    | particle6  | 1.2.24                  | 1.2.24            | 1.2.30        |
 | v0.2.0            | particle11 | 1.2.30                  | 1.2.30            | 1.2.24 (see below) |
+| v0.3.0            | particle11 | 1.2.30                  | 1.2.30            | 1.2.24             |
 
 "Verified" means installed and run on hardware: boot, Wi-Fi, cellular data.
 The kernel column is the `stable-6.8.0-1058.59particleN` tag of Particle's
@@ -156,6 +157,9 @@ from 1.2.24 (the particle11 kernel on the older boot chain), and that
 worked. What is not tested is v0.2.0 as released, with the firmware
 from 1.2.30, on a 1.2.24 board. The two firmware sets differ only in the
 ADSP and CDSP images.
+
+v0.3.0 has the same kernel and firmware as v0.2.0 on a newer Buildroot
+(nerves_system_br 1.36.1), and updates a v0.2.0 board with `mix upload`.
 
 With a tag, Nerves downloads the prebuilt system from the release, firmware
 included. When building from a checkout, the Wi-Fi/Bluetooth firmware is
