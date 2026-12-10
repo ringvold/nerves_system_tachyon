@@ -10,8 +10,8 @@
 # personal access token with read/write access to releases.
 #
 # This is a full Buildroot build with a large kernel. On the runner it needs
-# roughly 8 GB of memory, 60 GB of disk for the job container and several
-# hours on four cores.
+# roughly 8 GB of memory (an estimate), about 20 GB of disk for the job
+# container (the build itself is 15 GB) and several hours on four cores.
 name: Release
 
 # Started by hand for now (run it on the version tag), not on every pushed

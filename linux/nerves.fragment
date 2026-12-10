@@ -106,3 +106,13 @@ CONFIG_SYSTEM_REVOCATION_KEYS=""
 # the path of this repo inside the Nerves Docker build container.
 CONFIG_EXTRA_FIRMWARE="qupv3fw.elf"
 CONFIG_EXTRA_FIRMWARE_DIR="/nerves/env/nerves_system_tachyon/rootfs_overlay/lib/firmware/updates"
+
+# No debug info. Ubuntu's config builds DWARF5 debug info and BTF because
+# Ubuntu ships them as separate debug packages; here they only make the
+# kernel build directory 23 GB instead of a few and the build much slower.
+# BTF is generated from the debug info, so it goes too (nothing in a Nerves
+# system loads eBPF programs that need it).
+CONFIG_DEBUG_INFO_NONE=y
+# CONFIG_DEBUG_INFO_DWARF5 is not set
+# CONFIG_DEBUG_INFO_BTF is not set
+# CONFIG_GDB_SCRIPTS is not set

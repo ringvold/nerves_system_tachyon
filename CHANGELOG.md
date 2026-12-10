@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+* The kernel is built without debug info (DWARF5 and BTF, inherited from
+  Ubuntu's config). The kernel build directory goes from 23 GB to 4.8 GB
+  and a whole build from 32 GB to 15 GB. The kernel image and the firmware
+  are the same size as before, and nothing on the board changes.
+
 ## v0.2.0
 
 This version goes with stock OS 1.2.30; v0.1.1 goes with 1.2.24. The

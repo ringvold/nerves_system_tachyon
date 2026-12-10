@@ -449,10 +449,12 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       enough room (the job needs roughly 8 GB of memory and 60 GB of disk;
       the Nomad job gives it 1.5 GB, 4 GB at most, on a 4 GB VM). The
       workflow is untested; expect to fix things on the first tag.
-- [ ] The kernel is built with CONFIG_DEBUG_INFO (DWARF5), inherited from the
-      Ubuntu config: the kernel build directory is 23 GB of the 38 GB build.
-      Turning it off would make builds much smaller and faster, on CI above
-      all.
+- [x] Kernel debug info off (2026-12-10): CONFIG_DEBUG_INFO (DWARF5) and
+      BTF were inherited from the Ubuntu config. Without them the kernel
+      build directory is 4.8 GB instead of 23 GB and the build volume 15 GB
+      instead of 32 GB; the kernel image is the same size. Verified on
+      hardware. The rest of the 12 800-line Ubuntu config is untouched;
+      trimming it to what the board uses is a separate, riskier job.
 - [x] Follow a newer stock base (2026-12-10): pinned to 1.2.30 with kernel
       particle11. Released as v0.2.0 (artifact 0B913A8, built from scratch):
       the example app downloads it from the tag, and that firmware runs on
