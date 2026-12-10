@@ -51,7 +51,7 @@ defmodule NervesSystemTachyon.MixProject do
       # needs xxd, which the stock nerves_system_br image lacks, so build a
       # thin derived image (support/docker/nerves_system_tachyon).
       build_runner_config: [
-        docker: {"support/docker/nerves_system_tachyon/Dockerfile", "nerves_system_tachyon_br:1.34.1"}
+        docker: {"support/docker/nerves_system_tachyon/Dockerfile", "nerves_system_tachyon_br:1.36.1"}
       ],
       platform: Nerves.System.BR,
       platform_config: [
@@ -78,7 +78,7 @@ defmodule NervesSystemTachyon.MixProject do
   defp deps do
     [
       {:nerves, "~> 1.11", runtime: false},
-      {:nerves_system_br, "1.34.1", runtime: false},
+      {:nerves_system_br, "1.36.1", runtime: false},
       {:nerves_toolchain_aarch64_nerves_linux_gnu, "~> 15.3.0", runtime: false},
       {:nerves_system_linter, "~> 0.4", only: [:dev, :test], runtime: false},
       {:ex_doc, "~> 0.22", only: :docs, runtime: false}

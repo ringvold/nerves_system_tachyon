@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+* nerves_system_br 1.36.1 (was 1.34.1): Buildroot 2026.11 (was 2026.05),
+  Erlang/OTP 29.2, fwup 1.17.2, and half a year of security fixes.
+  Verified on a board on stock 1.2.30: boot, firmware validation, Wi-Fi,
+  cellular data over IPv4 and IPv6, eSIM profiles, SMS service, battery
+  data and the Bluetooth adapter. GNSS was not tested (board indoors).
+* Buildroot now has its own `qrtr`, `rmtfs` and `tqftpserv` packages. This
+  system uses Buildroot's `qrtr` and `tqftpserv` and drops its own.
+  Buildroot's `rmtfs` needs udev, which Nerves does not have, so the
+  udev-free build stays, renamed to `tachyon-rmtfs`
+  (`BR2_PACKAGE_TACHYON_RMTFS`); it installs the same `/usr/bin/rmtfs`.
+* `nerves_defconfig` names the toolchain's GCC version
+  (`BR2_TOOLCHAIN_EXTERNAL_GCC_15`); Buildroot 2026.11 otherwise assumes
+  GCC 16 and stops.
 * The kernel is built without debug info (DWARF5 and BTF, inherited from
   Ubuntu's config). The kernel build directory goes from 23 GB to 4.8 GB
   and a whole build from 32 GB to 15 GB. The kernel image and the firmware

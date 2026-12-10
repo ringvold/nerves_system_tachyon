@@ -474,3 +474,20 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       U-Boot fork).
 - [ ] Test GPIO/I2C/SPI on the 40-pin header with circuits_* (check TXS0108E
       level-shifter behavior)
+
+## nerves_system_br 1.36.1 (2026-12-10)
+
+- [x] Moved from 1.34.1 to 1.36.1 and verified on the board (fw 2cc555d5):
+      see CHANGELOG, "Unreleased". Built on a Linux machine in 18 minutes
+      (about an hour in Docker on the Mac); the artifact checksum is the
+      same on both, so the Mac accepts an artifact built there.
+- [ ] `linux/nerves.fragment` has a fixed path,
+      `CONFIG_EXTRA_FIRMWARE_DIR="/nerves/env/nerves_system_tachyon/rootfs_overlay/lib/firmware/updates"`.
+      That is where the Nerves Docker runner mounts the source tree, so the
+      kernel build stops ("No rule to make target ... qupv3fw.elf") when
+      the tree is anywhere else: a native Linux build, and the CI workflow,
+      which checks out into the runner's workspace. Workaround: mount or
+      check out the tree at that path. Fix: set the option from Buildroot
+      at build time (a `LINUX_KCONFIG_FIXUP_CMDS` hook in `external.mk`
+      using `$(NERVES_DEFCONFIG_DIR)`).
+- [ ] GNSS fix not re-tested on this firmware (board indoors).

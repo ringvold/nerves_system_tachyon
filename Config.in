@@ -5,8 +5,6 @@
 
 
 menu "Qualcomm remote processor userspace"
-	source "$NERVES_DEFCONFIG_DIR/package/qrtr/Config.in"
-	source "$NERVES_DEFCONFIG_DIR/package/rmtfs/Config.in"
+	source "$NERVES_DEFCONFIG_DIR/package/tachyon-rmtfs/Config.in"
 	source "$NERVES_DEFCONFIG_DIR/package/pd-mapper/Config.in"
-	source "$NERVES_DEFCONFIG_DIR/package/tqftpserv/Config.in"
 endmenu

@@ -5,6 +5,7 @@ BR2_TOOLCHAIN_EXTERNAL_CUSTOM=y
 BR2_TOOLCHAIN_EXTERNAL_DOWNLOAD=y
 BR2_TOOLCHAIN_EXTERNAL_URL="https://github.com/nerves-project/toolchains/releases/download/v15.3.0/nerves_toolchain_aarch64_nerves_linux_gnu-linux_${shell uname -m}-15.3.0-8DAF9F3.tar.xz"
 BR2_TOOLCHAIN_EXTERNAL_CUSTOM_PREFIX="aarch64-nerves-linux-gnu"
+BR2_TOOLCHAIN_EXTERNAL_GCC_15=y
 BR2_TOOLCHAIN_EXTERNAL_HEADERS_6_0=y
 BR2_TOOLCHAIN_EXTERNAL_CUSTOM_GLIBC=y
 # BR2_TOOLCHAIN_EXTERNAL_INET_RPC is not set
@@ -77,13 +78,17 @@ BR2_PACKAGE_IW=y
 # Qualcomm remote-processor userspace (package/): rmtfs serves the modem's
 # EFS partitions, pd-mapper answers the ADSP/modem service-registry lookups
 # (battery, USB-C, modem) and tqftpserv hands the modem its MCFG files.
+# qrtr and tqftpserv are Buildroot's packages; rmtfs is our own build
+# (package/tachyon-rmtfs) because Buildroot's needs udev; pd-mapper is ours
+# because Buildroot has none. zstd lets tqftpserv serve compressed files.
 # qrtr brings libqrtr and qrtr-lookup. libqmi (qmicli, QMI over QRTR via
 # libqrtr-glib) is a command-line tool for talking to the modem by hand; the
 # data connection itself is set up from Elixir, without ModemManager.
 BR2_PACKAGE_QRTR=y
-BR2_PACKAGE_RMTFS=y
+BR2_PACKAGE_TACHYON_RMTFS=y
 BR2_PACKAGE_PD_MAPPER=y
 BR2_PACKAGE_TQFTPSERV=y
+BR2_PACKAGE_ZSTD=y
 BR2_PACKAGE_LIBQRTR_GLIB=y
 BR2_PACKAGE_LIBQMI=y
 # lpac manages the built-in eSIM (download, enable and delete profiles). It

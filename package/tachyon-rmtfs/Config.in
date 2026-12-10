@@ -1,0 +1,17 @@
+config BR2_PACKAGE_TACHYON_RMTFS
+	bool "tachyon-rmtfs"
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	depends on !BR2_PACKAGE_RMTFS
+	select BR2_PACKAGE_QRTR
+	help
+	  Qualcomm Remote Filesystem Service, built without udev.
+	  Serves the modem's EFS (modemst1/modemst2/fsg/fsc) over QMI
+	  through the rmtfs_mem shared memory region. The modem does
+	  not finish booting without it.
+
+	  Buildroot has an rmtfs package of its own since 2026.08,
+	  but it needs udev, which a Nerves system does not have.
+	  This one carries a patch that reads the device attributes
+	  from sysfs instead, and installs the same /usr/bin/rmtfs.
+
+	  https://github.com/linux-msm/rmtfs
