@@ -14,9 +14,15 @@
 # hours on four cores.
 name: Release
 
+# Started by hand for now (run it on the version tag), not on every pushed
+# tag: the runner is too small for the build and the secret is not in
+# place. Put the tag trigger back once it has run through once:
+#
+#   on:
+#     push:
+#       tags: ["v*"]
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 env:
   ELIXIR_VERSION: 1.20.3-otp-29

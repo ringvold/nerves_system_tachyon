@@ -437,7 +437,9 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       (during `particle tachyon setup`, or on Ubuntu's first boot); it went
       from 1.0.19 to 1.0.20 around the 24.04 install on the development
       board.
-- [ ] CI releases (set up 2026-12-08, not yet run): `.github/workflows/
+- [ ] CI releases (set up 2026-12-08, not yet run; since 2026-12-10 the
+      workflow starts by hand only, so that pushing a tag does not load the
+      runner): `.github/workflows/
       release.yml` builds the system from scratch on the self-hosted
       "homelab-nomad" runner when a `v*` tag is pushed, harvests the
       firmware from the stock package, and attaches the artifact to the
