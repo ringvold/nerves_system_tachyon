@@ -454,8 +454,9 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       Turning it off would make builds much smaller and faster, on CI above
       all.
 - [x] Follow a newer stock base (2026-12-10): pinned to 1.2.30 with kernel
-      particle11. Not released yet: needs a version bump, a full build and
-      a release with the 1.2.30 firmware.
+      particle11. Released as v0.2.0 (artifact 0B913A8, built from scratch):
+      the example app downloads it from the tag, and that firmware runs on
+      the board (Wi-Fi, cellular IPv4 and IPv6, battery data).
 - [ ] Upstream what we carry: the `ENV_IS_IN_SCSI` backport (Particle's
       U-Boot fork).
 - [ ] Test GPIO/I2C/SPI on the 40-pin header with circuits_* (check TXS0108E
