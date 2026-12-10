@@ -131,7 +131,7 @@ git/path dependency:
 ```elixir
 {:nerves_system_tachyon,
  git: "https://git.pushin.eu/ringvold/nerves_system_tachyon.git",
- tag: "v0.1.1", runtime: false, targets: :tachyon}
+ tag: "v0.2.0", runtime: false, targets: :tachyon}
 ```
 
 ### Which stock OS release a system version goes with
@@ -145,15 +145,15 @@ system (see [HOWTO-build.md](HOWTO-build.md), "Before you flash a board").
 | System            | Kernel     | Firmware harvested from | Verified on stock | Not tested on |
 |-------------------|------------|-------------------------|-------------------|---------------|
 | v0.1.0, v0.1.1    | particle6  | 1.2.24                  | 1.2.24            | 1.2.30        |
-| main (unreleased) | particle11 | 1.2.30                  | 1.2.30            | 1.2.24 (see below) |
+| v0.2.0            | particle11 | 1.2.30                  | 1.2.30            | 1.2.24 (see below) |
 
 "Verified" means installed and run on hardware: boot, Wi-Fi, cellular data.
 The kernel column is the `stable-6.8.0-1058.59particleN` tag of Particle's
 kernel; stock 1.2.24 ships particle7 and 1.2.30 ships particle11.
 
-main was also run on a board on stock 1.2.24 with the firmware harvested
+v0.2.0 was also run, before its release, on a board on stock 1.2.24 with the firmware harvested
 from 1.2.24 (the particle11 kernel on the older boot chain), and that
-worked. What is not tested is main as it is now built, with the firmware
+worked. What is not tested is v0.2.0 as released, with the firmware
 from 1.2.30, on a 1.2.24 board. The two firmware sets differ only in the
 ADSP and CDSP images.
 

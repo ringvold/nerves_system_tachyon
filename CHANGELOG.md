@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## v0.2.0
+
+This version goes with stock OS 1.2.30; v0.1.1 goes with 1.2.24. The
+verified way to move a board from v0.1.1 is to flash stock 1.2.30 and
+install again (HOWTO-build.md, "Before you flash a board"). Updating a
+board that is still on the 1.2.24 boot chain over Wi-Fi is not tested with
+this release's firmware set; the same kernel with the 1.2.24 firmware set
+did run there.
 
 * Kernel `stable-6.8.0-1058.59particle11` (was particle6), the kernel of
   stock OS 1.2.30: camera regulators and a CAMSS fix in the devicetree,

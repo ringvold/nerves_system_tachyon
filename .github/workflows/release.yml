@@ -22,7 +22,7 @@ env:
   ELIXIR_VERSION: 1.20.3-otp-29
   # The stock Tachyon OS release the firmware is harvested from. Keep in step
   # with Mix.Tasks.Tachyon.Stock.
-  STOCK_VERSION: 1.2.24
+  STOCK_VERSION: 1.2.30
   STOCK_REGION: RoW
 
 jobs:
