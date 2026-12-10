@@ -389,12 +389,9 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       `package_files` (README.md and mix.exs included), so the tag must be
       the commit the artifact was built from. The release is marked
       prerelease until that build has been run on hardware.
-- [ ] The local clone still has the tags inherited from nerves_system_rpi5
-      (v0.0.1 ... v2.1.1). Ours, and the only ones on the remote, are
-      `v0.1.0`, `v0.1.1` and `v0.2.0`; the inherited `v0.1.0` and `v0.2.0`
-      had to be deleted before ours could be made. Delete the rest locally
-      or never push them, and check `git rev-parse <tag>` before pushing a
-      new one.
+- [x] Inherited rpi5 tags removed from the local clone (2026-12-10). The
+      only tags, locally and on the remote, are `v0.1.0`, `v0.1.1` and
+      `v0.2.0`. A fresh clone from Pushin never had the others.
 - [ ] `mix tachyon.bundle --flash` checks the board before writing
       (2026-12-10): it runs `particle tachyon identify` and goes on only
       when the board reports Ubuntu 24.04 (the 1.2.x layout), refuses
