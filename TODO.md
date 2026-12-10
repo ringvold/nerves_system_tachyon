@@ -399,9 +399,11 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       (2026-12-10): it runs `particle tachyon identify` and goes on only
       when the board reports Ubuntu 24.04 (the 1.2.x layout), refuses
       another OS, and wants `--force` when the OS cannot be told (which is
-      also how a board already on Nerves looks). The decision is tested on
-      sample output; the real output of `identify` on a board in EDL has
-      not been run through it yet. Still missing: comparing the sector
+      also how a board already on Nerves looks). Checked against the real
+      output of `identify` for a board on Nerves (no `OS Version` line, so
+      "unknown"; its `Image: 1.2.30` line is from the Particle cloud, not
+      from the board). The output for a board on stock Ubuntu has not been
+      run through it; the expected line is from the CLI's source. Still missing: comparing the sector
       numbers of `uefi_a`/`uefi_b` on the board with the bundle's. The
       Particle CLI reads the board's GPT but does not print it, and its
       `qdl` is not reachable from outside the CLI, so that needs our own

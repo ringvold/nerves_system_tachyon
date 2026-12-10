@@ -40,6 +40,11 @@ defmodule Mix.Tasks.Tachyon.Bundle do
 
   The check cannot tell the 1.2.x releases apart, and it does not compare
   sector numbers; it catches a board on the wrong generation of layout.
+
+  Only the `OS Version` line counts, because it is read from the board. The
+  `Image` line (for example `1.2.30 (headless)`) comes from the Particle
+  cloud, from the last time stock Ubuntu reported in, and stays the same
+  after Nerves is installed.
   """
   use Mix.Task
 
