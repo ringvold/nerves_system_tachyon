@@ -6,6 +6,10 @@
   Ubuntu's config). The kernel build directory goes from 23 GB to 4.8 GB
   and a whole build from 32 GB to 15 GB. The kernel image and the firmware
   are the same size as before, and nothing on the board changes.
+* `mix tachyon.bundle --flash` asks the board what is on it before
+  flashing (`particle tachyon identify`): it goes on for a board on the
+  Ubuntu 24.04 layout, refuses another OS, and wants `--force` when the OS
+  cannot be told, as on a board that already runs Nerves.
 
 ## v0.2.0
 

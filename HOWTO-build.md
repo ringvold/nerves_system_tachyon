@@ -173,6 +173,13 @@ Options: `--stock <zip>` to pick a different stock OS package (defaults to the
 output location. Under the hood it runs `support/edl/build-bundle.sh`, which
 you can also call directly with a `.fw` path if you prefer a plain script.
 
+`--flash` first asks the board what is on it (`particle tachyon identify`).
+It goes on when the board reports Ubuntu 24.04, stops when it reports
+another OS, and stops when the OS cannot be told, which is also what a
+board that already runs Nerves looks like; add `--force` to flash such a
+board. Flashing by hand with `particle flash --tachyon <bundle>.zip` skips
+the check.
+
 This writes our U-Boot into `uefi_a`/`uefi_b`, the Nerves partition table, and
 the firmware. Recovery is always `particle tachyon factory-restore` (or
 `particle flash --tachyon <stock zip>`) plus `particle tachyon restore` for

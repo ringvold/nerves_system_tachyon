@@ -22,9 +22,9 @@ start a phase before the previous one boots on hardware.
 
 ## Pre-hardware-flash (do now)
 
-- [ ] Re-pin kernel: device runs `6.8.0-1058.59+particle1`; our
-      `nerves_defconfig` pins tag `stable-6.8.0-1058.59particle3`. Check
-      `particle-iot/tachyon-ubuntu-24.04-kernel` tags and align
+- [x] Re-pin kernel: done several times since; `nerves_defconfig` is on
+      `stable-6.8.0-1058.59particle11`, the kernel of stock 1.2.30
+      (2026-12-10)
 - [x] First full system build PASSED (2026-08-30, Mac/Docker): env-SCSI
       U-Boot patch compiles, kernel builds from the harvested device config
       + fragment, artifact packaged. Fixes recorded in git history
@@ -66,8 +66,8 @@ start a phase before the previous one boots on hardware.
       bootefi bootmgr → stock GRUB → stock Ubuntu boots normally. FSG MAC
       fixup and the 1 s autoboot window both work. Stock xbl_a/b backups:
       device ~/xbl_*-stock.backup + Mac ~/tachyon-backups/2026-09-04/
-- [ ] Keep a battery attached (SysCon fake-battery bug still unfixed:
-      `reboot` powers off)
+- Standing rule, not a task: keep a battery attached (SysCon fake-battery
+  bug: without one, `reboot` powers the board off)
 
 Phase 1 gate PASSED: our U-Boot runs from flash, our kernel+DTB boot from
 the U-Boot prompt. Phase 2 (repartitioning) is unlocked.
@@ -106,7 +106,8 @@ the U-Boot prompt. Phase 2 (repartitioning) is unlocked.
       in the tail of p10 (stock userdata; harmless for Nerves, but treat
       p10 as possibly damaged). SysCon brownout (vbat < 2046 mV floor)
       powered the board off during a pause — attach a battery
-- [ ] Build a real firmware: minimal Nerves app (nerves_pack/nerves_ssh)
+- [x] Build a real firmware (done: the `tachyon_hello` example app, first
+      install by EDL bundle, updates by `mix upload`): minimal Nerves app (nerves_pack/nerves_ssh)
       with this system as a path dep → `mix firmware` → rootfs with OTP +
       release. Then get it onto the device — no network in Nerves yet, so
       either `loady` p13 at a high baud (921600+; ~130 MB), fastboot from
@@ -122,9 +123,11 @@ the U-Boot prompt. Phase 2 (repartitioning) is unlocked.
       over SSH. Stock Ubuntu is not worth preserving — only avoid bricking
       (EDL is ROM+SysCon, unaffected by anything we write to LUN 0/XBL;
       factory restore = stock zip flash + `particle tachyon restore`)
-- [ ] Rebuild + reinstall U-Boot with CONFIG_CMD_SAVEENV, then verify A/B
-      upgrade + revert on hardware
-- [ ] Verify `mix upload` / SSH via nerves_ssh works end-to-end
+- [x] Rebuild + reinstall U-Boot with CONFIG_CMD_SAVEENV, then verify A/B
+      upgrade + revert on hardware (saveenv works; revert verified
+      2026-11-18, see below)
+- [x] Verify `mix upload` / SSH via nerves_ssh works end-to-end (the normal
+      way of updating the board since November 2026)
 
 ## DECISION PENDING (2026-09-05): which stock line to base on
 
@@ -254,7 +257,11 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       with NOWAYOUT; nerves_heart feeds /dev/watchdog0 (60 s). Verified:
       with the heart process frozen and the modem online, the board
       restarted by itself after about 65 s.
-- [ ] Reboot hang: seen once (2026-11-17) after the modem daemons were
+- [ ] Reboot hang: seen twice. On 2026-12-10, on stock 1.2.30, a reboot
+      right after switching the eSIM profile ended with "watchdog did not
+      stop" and a silent console, LED green, until a power cycle; the next
+      reboot, with the console logged, was normal. First seen once
+      (2026-11-17) after the modem daemons were
       started by hand from IEx and a reboot followed with the modem online:
       no "reboot: Restarting system", hard power cycle needed. Not
       reproduced since: supervised shutdown (modem stop takes about 8.5 s,
@@ -383,17 +390,22 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       the commit the artifact was built from. The release is marked
       prerelease until that build has been run on hardware.
 - [ ] The local clone still has the tags inherited from nerves_system_rpi5
-      (v0.0.1 ... v2.1.1). Only `v0.1.0` is ours and on the remote; delete
-      the others locally or never push them.
-- [ ] Make `mix tachyon.bundle --flash` check the board before writing.
-      The bundle writes `uefi_a`/`uefi_b` at sector numbers taken from the
-      stock package, not from the board, so a board on another layout (a
-      20.04/1.1.x board above all) gets U-Boot written into the wrong
-      partitions. In EDL the GPT of each LUN can be read (the Particle CLI
-      does it for `tachyon backup`): read LUN 6 and LUN 0, compare the
-      position and size of `uefi_a`/`uefi_b` and of LUN 0 p1-p4 with what
-      the bundle expects, and refuse to flash on a mismatch. Until then the
-      rule is in HOWTO-build.md, "Before you flash a board".
+      (v0.0.1 ... v2.1.1). Ours, and the only ones on the remote, are
+      `v0.1.0`, `v0.1.1` and `v0.2.0`; the inherited `v0.1.0` and `v0.2.0`
+      had to be deleted before ours could be made. Delete the rest locally
+      or never push them, and check `git rev-parse <tag>` before pushing a
+      new one.
+- [ ] `mix tachyon.bundle --flash` checks the board before writing
+      (2026-12-10): it runs `particle tachyon identify` and goes on only
+      when the board reports Ubuntu 24.04 (the 1.2.x layout), refuses
+      another OS, and wants `--force` when the OS cannot be told (which is
+      also how a board already on Nerves looks). The decision is tested on
+      sample output; the real output of `identify` on a board in EDL has
+      not been run through it yet. Still missing: comparing the sector
+      numbers of `uefi_a`/`uefi_b` on the board with the bundle's. The
+      Particle CLI reads the board's GPT but does not print it, and its
+      `qdl` is not reachable from outside the CLI, so that needs our own
+      `qdl` (upstream linux-msm/qdl) and a `<read>` of the LUN 6 GPT.
 - [x] Install on a board on stock 1.2.30 (2026-12-10): works, see the
       result below. The partition layout
       is verified identical between 1.2.24 and 1.2.30 (2026-12-08: all
