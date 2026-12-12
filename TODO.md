@@ -257,6 +257,12 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       with NOWAYOUT; nerves_heart feeds /dev/watchdog0 (60 s). Verified:
       with the heart process frozen and the modem online, the board
       restarted by itself after about 65 s.
+- [x] 2026-12-12: after a `mix upload` the board did not return and the
+      LED was solid red; one press of the power button started it on the
+      new firmware. Not a new fault: the battery was not attached, and
+      without one `reboot` powers the board off (the SysCon fake-battery
+      bug, see the standing rule above). Solid red is what that looks like.
+      The battery capacity then reads 100 and is not a measurement.
 - [ ] Reboot hang: seen twice. On 2026-12-10, on stock 1.2.30, a reboot
       right after switching the eSIM profile ended with "watchdog did not
       stop" and a silent console, LED green, until a power cycle; the next
@@ -491,3 +497,6 @@ the gen-1 layout and need re-basing if option 1 or 2 is chosen.
       at build time (a `LINUX_KCONFIG_FIXUP_CMDS` hook in `external.mk`
       using `$(NERVES_DEFCONFIG_DIR)`).
 - [ ] GNSS fix not re-tested on this firmware (board indoors).
+- [x] v0.3.0 released (2026-12-10) and verified on the board from the
+      published artifact; `tachyon_hello` is on it, with Erlang 29.2 on the
+      host as in the system.
